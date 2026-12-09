@@ -260,6 +260,8 @@
         <button class="mini" id="clearCode">清空</button>
       </div>
 
+      <div class="sub" id="loadedTag" style="margin:-2px 0 8px"></div>
+
       <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="在这里写 C 代码"></textarea>
 
       <div class="label" style="margin-top:12px">输入数据（给 scanf 用，可留空）</div>
@@ -1428,7 +1430,10 @@ function renderProgress(){
   }
   loadCode();
 
-  codeEl.addEventListener('input', saveCode);
+  var tagEl = document.getElementById('loadedTag');
+  function setTag(t) { if (tagEl) tagEl.textContent = t || ''; }
+
+  codeEl.addEventListener('input', function () { saveCode(); setTag('当前代码：我自己写的'); });
   stdinEl.addEventListener('input', saveCode);
 
   /* 载入示例 */
@@ -1446,6 +1451,7 @@ function renderProgress(){
     codeEl.value = d.code;
     stdinEl.value = '';
     saveCode();
+    setTag('当前代码：示例 Day ' + d.id + ' · ' + d.t);
     sel.value = '';
   });
 
@@ -1517,7 +1523,14 @@ function renderProgress(){
         st.textContent = '✗ 出错了';
         out.textContent = r.err;
       }
-      foot.textContent = '用时 ' + ms + ' ms · 离线解释器 · 支持 C 语言常用子集';
+      var usesInput = /\bscanf\b|\bgetchar\b|\bgets\b/.test(codeEl.value);
+      var note = '';
+      if (!usesInput) {
+        note = ' · 这段代码没有读取输入，输入框内容不影响结果';
+      } else if (stdinEl.value.trim() === '') {
+        note = ' · 代码里有 scanf，但输入框是空的（会读到 0）';
+      }
+      foot.textContent = '用时 ' + ms + ' ms · 离线解释器 · 支持 C 语言常用子集' + note;
     }, 40);
   });
 
