@@ -1057,6 +1057,16 @@
     while (ctx.ipos < ctx.input.length && /\s/.test(ctx.input[ctx.ipos])) ctx.ipos++;
   }
   /* ---------------- 入口 ---------------- */
+  /* 把输入里的全角数字/符号转成半角，避免手机中文输入法导致读不到数 */
+  function normalizeInput(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\uFF10-\uFF19]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/\uFF0E/g, '.')
+      .replace(/\uFF0D/g, '-')
+      .replace(/\u3000/g, ' ')
+      .replace(/\uFEFF|\u200B/g, '');
+  }
+
   function run(src, input) {
     var toks = tokenize(src);
     var parser = new Parser(toks);
@@ -1065,7 +1075,7 @@
 
     var out = '', limit = 200000;
     var ctx = {
-      input: input || '', ipos: 0, out: '', steps: 0, maxSteps: 5000000,
+      input: normalizeInput(input), ipos: 0, out: '', steps: 0, maxSteps: 5000000,
       depth: 0, prog: prog,
       write: function (s) {
         if (this.out.length + s.length > limit) throw { msg: '输出太多了（超过 20 万字符），可能是死循环' };
