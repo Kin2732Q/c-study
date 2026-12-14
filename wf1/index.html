@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0B132B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>WF-1 · 城市下穿立交积水预警</title>
+<style>
+/* ============================================================
+   1. 设计令牌 / 基础重置
+   配色：深海蓝科技风（#0B132B 背景 / #13223F 卡片 / #38BDF8 主色）
+   ============================================================ */
+:root{
+  --bg:#0B132B;
+  --bg-deep:#070C1A;
+  --card:#13223F;
+  --card-2:#0F1C36;
+  --line:rgba(148,163,184,.14);
+  --line-2:rgba(148,163,184,.26);
+  --text:#E8F0FB;
+  --muted:#8FA3C0;
+  --dim:#5F7290;
+  --cyan:#38BDF8;
+  --cyan-2:#0EA5E9;
+  --orange:#F59E0B;
+  --red:#DC2626;
+  --red-2:#F87171;
+  --green:#22C55E;
+  --r:18px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(900px 600px at 18% -10%, rgba(56,189,248,.14), transparent 62%),
+    radial-gradient(820px 620px at 100% 110%, rgba(14,165,233,.12), transparent 60%),
+    var(--bg-deep);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+h1,h2,h3,h4,p{margin:0}
+.svg-sprite{position:absolute;width:0;height:0;overflow:hidden}
+.ico{width:20px;height:20px;fill:currentColor;display:block}
+
+/* ============================================================
+   2. 舞台与手机壳（桌面居中 390×844 比例，手机端满屏）
+   ============================================================ */
+.stage{
+  min-height:100vh;min-height:100dvh;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;position:relative;
+}
+.stage::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(rgba(56,189,248,.12) 1px, transparent 1px);
+  background-size:26px 26px;opacity:.30;
+  -webkit-mask-image:radial-gradient(72% 62% at 50% 42%, #000, transparent);
+  mask-image:radial-gradient(72% 62% at 50% 42%, #000, transparent);
+}
+.phone{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;
+  width:min(390px, calc((100vh - 40px) * .4621));
+  height:min(844px, calc(100vh - 40px));
+  width:min(390px, calc((100dvh - 40px) * .4621));
+  height:min(844px, calc(100dvh - 40px));
+  background:var(--bg);
+  border-radius:42px;
+  border:1px solid rgba(148,163,184,.22);
+  box-shadow:
+    0 40px 100px rgba(0,0,0,.65),
+    0 0 0 8px rgba(9,15,30,.92),
+    0 0 0 9px rgba(148,163,184,.10),
+    0 0 90px rgba(56,189,248,.10);
+  overflow:hidden;isolation:isolate;
+}
+
+/* ============================================================
+   3. 顶部状态栏
+   ============================================================ */
+.appbar{
+  flex:0 0 auto;position:relative;z-index:5;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(10px + env(safe-area-inset-top)) 13px 10px;
+  background:linear-gradient(180deg, rgba(11,19,43,.98), rgba(11,19,43,.82));
+  border-bottom:1px solid var(--line);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.logo{
+  flex:0 0 auto;width:34px;height:34px;border-radius:11px;
+  display:grid;place-items:center;color:#bae6fd;
+  background:linear-gradient(160deg, rgba(56,189,248,.26), rgba(14,165,233,.06));
+  border:1px solid rgba(56,189,248,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px rgba(56,189,248,.12);
+}
+.logo svg{width:21px;height:21px}
+.titles{min-width:0;overflow:hidden}
+.titles h1{
+  font-size:13px;font-weight:700;letter-spacing:.2px;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.titles p{font-size:9.5px;color:var(--dim);letter-spacing:.4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  height:26px;padding:0 9px;border-radius:999px;
+  font-size:10.5px;font-weight:700;white-space:nowrap;
+  border:1px solid transparent;transition:color .2s, border-color .2s, background .2s;
+}
+.badge-emoji{font-size:10px;line-height:1}
+.badge.safe{color:#86efac;border-color:rgba(34,197,94,.38);background:rgba(34,197,94,.10)}
+.badge.warn{color:#fcd34d;border-color:rgba(245,158,11,.48);background:rgba(245,158,11,.12);box-shadow:0 0 18px rgba(245,158,11,.14)}
+.badge.danger{color:#fca5a5;border-color:rgba(220,38,38,.62);background:rgba(220,38,38,.16);box-shadow:0 0 20px rgba(220,38,38,.22);animation:dangerPulse 1.5s ease-in-out infinite}
+.icon-btn{
+  width:28px;height:28px;border-radius:9px;display:grid;place-items:center;
+  color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.03);
+}
+.icon-btn .ico{width:15px;height:15px}
+.icon-btn:active{transform:scale(.94)}
+
+/* ============================================================
+   4. 主滚动区 / 面板 / 卡片
+   ============================================================ */
+.main{
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding:11px 11px 16px;
+  scrollbar-width:none;
+}
+.main::-webkit-scrollbar{display:none}
+.panel{display:none}
+.panel.active{display:block;animation:panelIn .24s ease both}
+.card{
+  position:relative;
+  background:linear-gradient(180deg, var(--card), var(--card-2));
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  padding:13px;
+  margin-bottom:11px;
+  box-shadow:0 10px 26px rgba(0,0,0,.20);
+}
+.card::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg, rgba(56,189,248,.05), transparent 32%);
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.card-title{font-size:12.5px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:6px}
+.card-title::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--cyan);box-shadow:0 0 8px rgba(56,189,248,.7)}
+.chip{
+  font-size:9.5px;color:var(--muted);border:1px solid var(--line-2);
+  padding:3px 7px;border-radius:999px;white-space:nowrap;letter-spacing:.2px;
+}
+.chip.accent{color:#a5f3fc;border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.10)}
+.note{font-size:10.5px;line-height:1.55;color:var(--muted);margin-top:8px}
+.divider{height:1px;background:var(--line);margin:11px -3px}
+
+/* ============================================================
+   5. Canvas 容器
+   ============================================================ */
+.canvas-wrap{
+  position:relative;width:100%;border-radius:12px;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0%, #0d1c38 0%, #081226 70%);
+  border:1px solid rgba(56,189,248,.10);
+}
+.profile-wrap{height:230px;height:clamp(206px, 60vw, 246px)}
+.chart-wrap{height:210px;height:clamp(190px, 54vw, 226px)}
+.canvas-wrap canvas{display:block;width:100%;height:100%}
+.start-hint{
+  position:absolute;left:8px;top:8px;
+  display:flex;align-items:center;gap:5px;
+  padding:5px 9px;border-radius:999px;pointer-events:none;
+  font-size:9.5px;font-weight:700;color:#e0f2fe;white-space:nowrap;
+  background:rgba(8,18,38,.72);border:1px solid rgba(56,189,248,.28);
+  box-shadow:0 0 16px rgba(56,189,248,.12);
+  transition:opacity .3s, transform .3s;
+}
+.start-hint.hide{opacity:0;transform:translateY(-4px)}
+.start-hint .pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:softPulse 1.4s infinite}
+.canvas-legend{
+  position:absolute;left:8px;bottom:7px;display:flex;gap:9px;
+  font-size:8.5px;color:#9fb2cc;letter-spacing:.2px;
+}
+.canvas-legend span{display:inline-flex;align-items:center;gap:4px}
+.canvas-legend i{width:11px;height:3px;border-radius:2px;display:inline-block}
+.lg-water{background:linear-gradient(90deg,#38BDF8,#0EA5E9)}
+.lg-30{background:repeating-linear-gradient(90deg,#F59E0B 0 3px,transparent 3px 5px)}
+.lg-60{background:repeating-linear-gradient(90deg,#DC2626 0 3px,transparent 3px 5px)}
+
+/* ============================================================
+   6. 核心看板（水深 / 状态 / 倒计时）
+   ============================================================ */
+.kpi-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.kpi-label{font-size:11px;color:var(--muted);letter-spacing:.3px}
+.kpi-value{
+  display:flex;align-items:baseline;gap:3px;margin-top:2px;
+  font-size:52px;line-height:1.02;font-weight:800;letter-spacing:-2.4px;
+  font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#f4fbff 20%,#bae6fd 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 34px rgba(56,189,248,.18);
+}
+.kpi-value .unit{font-size:17px;font-weight:700;letter-spacing:0;color:var(--muted);-webkit-text-fill-color:var(--muted)}
+.kpi-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding-top:4px}
+.state-pill{
+  font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;letter-spacing:.4px;
+  border:1px solid transparent;white-space:nowrap;
+}
+.state-pill.safe{color:#86efac;background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.35)}
+.state-pill.warn{color:#fcd34d;background:rgba(245,158,11,.13);border-color:rgba(245,158,11,.45)}
+.state-pill.danger{color:#fca5a5;background:rgba(220,38,38,.16);border-color:rgba(220,38,38,.6)}
+.state-sub{font-size:9px;color:var(--dim);letter-spacing:.3px}
+.kpi-desc{font-size:10.5px;color:var(--muted);line-height:1.5;margin-top:6px;min-height:16px}
+.countdown-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cd-card{
+  position:relative;padding:9px 10px 10px;border-radius:12px;overflow:hidden;
+  background:rgba(255,255,255,.025);border:1px solid var(--line);
+}
+.cd-card::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px}
+.cd-card.orange::before{background:var(--orange);box-shadow:0 0 10px rgba(245,158,11,.8)}
+.cd-card.red::before{background:var(--red);box-shadow:0 0 10px rgba(220,38,38,.8)}
+.cd-label{font-size:9.5px;color:var(--muted);letter-spacing:.2px;white-space:nowrap}
+.cd-value{
+  margin-top:4px;font-size:14px;font-weight:800;letter-spacing:.2px;
+  font-variant-numeric:tabular-nums;color:#e8f0fb;white-space:nowrap;
+}
+.cd-value.dim{color:var(--dim);font-weight:600;font-size:12px}
+.cd-value.over{color:#fca5a5}
+.cd-value.soon{color:#fcd34d}
+
+/* ============================================================
+   7. 滑块 / 播放控制
+   ============================================================ */
+.row-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 0 3px}
+.row-label{font-size:12px;font-weight:600;color:#c9d7ea;display:flex;align-items:center;gap:5px}
+.row-label .ico{width:13px;height:13px;color:var(--muted)}
+.row-value{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row-value b{font-size:13px;color:#e2f2ff;font-weight:800;letter-spacing:.2px}
+.row-value .u{font-size:9.5px;color:var(--dim);margin-left:1px}
+.range{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:28px;margin:0;background:transparent;display:block;
+  --rc:#38BDF8;--p:0%;
+}
+.range::-webkit-slider-runnable-track{
+  height:6px;border-radius:999px;
+  background:linear-gradient(90deg,var(--rc) 0%,var(--rc) var(--p),#22314e var(--p),#22314e 100%);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.5);
+}
+.range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:20px;height:20px;margin-top:-7px;border-radius:50%;
+  background:#f2faff;border:4px solid var(--rc);
+  box-shadow:0 0 0 4px rgba(56,189,248,.10), 0 2px 8px rgba(0,0,0,.55);
+}
+.range::-moz-range-track{height:6px;border-radius:999px;background:#22314e}
+.range::-moz-range-progress{height:6px;border-radius:999px;background:var(--rc)}
+.range::-moz-range-thumb{width:14px;height:14px;border:4px solid var(--rc);border-radius:50%;background:#f2faff}
+.transport{display:flex;align-items:center;gap:7px;margin-top:9px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:38px;padding:0 12px;border-radius:12px;
+  font-size:12.5px;font-weight:700;letter-spacing:.2px;
+  border:1px solid var(--line-2);background:rgba(255,255,255,.035);color:#cfe0f5;
+  transition:transform .12s, background .18s, border-color .18s;
+}
+.btn:active{transform:scale(.97)}
+.btn .ico{width:15px;height:15px}
+.btn.ghost{color:var(--muted)}
+.btn.primary{
+  flex:1;color:#04121f;border-color:transparent;
+  background:linear-gradient(180deg,#5cc8ff,#0EA5E9);
+  box-shadow:0 8px 22px rgba(56,189,248,.28), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.btn.primary.paused{animation:ctaPulse 2.2s ease-in-out infinite}
+.btn.primary:disabled{opacity:.7;animation:none}
+.speed{display:flex;padding:3px;border-radius:12px;background:#0c1830;border:1px solid var(--line-2)}
+.speed button{
+  min-width:34px;height:30px;border-radius:9px;font-size:11.5px;font-weight:700;color:var(--muted);
+}
+.speed button.on{background:rgba(56,189,248,.16);color:#bae6fd;box-shadow:inset 0 0 0 1px rgba(56,189,248,.25)}
+.keyframes{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.keyframes button{
+  font-size:10.5px;font-weight:600;color:#a8bad2;
+  background:rgba(56,189,248,.06);border:1px solid var(--line);
+  border-radius:999px;padding:6px 9px;white-space:nowrap;
+}
+.keyframes button:active{background:rgba(56,189,248,.16)}
+.control-block{margin-top:11px}
+.presets{display:flex;gap:6px;margin-top:8px}
+.preset{
+  flex:1;min-height:34px;padding:0 4px;border-radius:10px;
+  font-size:10.5px;font-weight:700;color:#b7c7dd;white-space:nowrap;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);
+  transition:background .18s,border-color .18s,color .18s;
+}
+.preset.on{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.13);color:#e0f2fe}
+.preset.warn.on{border-color:rgba(245,158,11,.6);background:rgba(245,158,11,.14);color:#fde68a}
+.preset.danger.on{border-color:rgba(220,38,38,.65);background:rgba(220,38,38,.18);color:#fecaca}
+.rain-scale{display:flex;justify-content:space-between;font-size:8.5px;color:var(--dim);margin-top:-2px;padding:0 2px}
+
+/* ============================================================
+   8. 底部 Tab
+   ============================================================ */
+.tabbar{
+  flex:0 0 auto;position:relative;z-index:6;
+  display:flex;gap:2px;
+  padding:5px 8px calc(5px + env(safe-area-inset-bottom));
+  background:rgba(10,17,35,.97);
+  border-top:1px solid var(--line);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.tab{
+  position:relative;flex:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  height:48px;border-radius:12px;color:var(--dim);
+  font-size:9.5px;font-weight:600;letter-spacing:.3px;
+  transition:color .18s;
+}
+.tab .ico{width:18px;height:18px}
+.tab.on{color:var(--cyan)}
+.tab.on::before{
+  content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:22px;height:2px;border-radius:2px;background:var(--cyan);
+  box-shadow:0 0 10px var(--cyan);
+}
+.tab:active{background:rgba(56,189,248,.06)}
+
+/* ============================================================
+   9. 对比曲线 / 账本
+   ============================================================ */
+.chart-legend{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:8.5px;color:#a8bad2}
+.chart-legend span{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.03);padding:3px 7px;border-radius:999px}
+.chart-legend i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.chart-legend .legend-hint{margin-left:auto;background:none;color:#5f7290;padding:0}
+.ledger-total{
+  display:flex;align-items:baseline;gap:5px;margin-top:2px;
+}
+.ledger-total span{font-size:10.5px;color:var(--muted)}
+.ledger-total b{font-size:27px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums;color:#bae6fd}
+.ledger-total em{font-style:normal;font-size:10px;color:var(--dim)}
+.stack-bar{display:flex;height:9px;border-radius:5px;overflow:hidden;margin:9px 0 6px;background:#0a1428;border:1px solid var(--line)}
+.stack-bar i{display:block;height:100%;width:0;transition:width .2s linear}
+.seg-store{background:linear-gradient(90deg,#38BDF8,#0EA5E9)}
+.seg-infil{background:#14b8a6}
+.seg-drain{background:#22c55e}
+.seg-over{background:#64748b}
+.ledger{padding:1px 0}
+.lrow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed rgba(148,163,184,.10)}
+.lrow:last-child{border-bottom:0}
+.lrow span{flex:1;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted)}
+.lrow .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.lrow b{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:#dbeafe}
+.lrow em{font-style:normal;font-size:8.5px;color:var(--dim);width:18px}
+.ledger-check{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:8px;padding:7px 9px;border-radius:10px;
+  font-size:10px;color:#86efac;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.22);
+}
+.ledger-check b{font-variant-numeric:tabular-nums;font-weight:800}
+.ledger-check.bad{color:#fca5a5;background:rgba(220,38,38,.10);border-color:rgba(220,38,38,.3)}
+.drain-cap{font-size:9.5px;color:var(--dim);margin-top:7px;line-height:1.5}
+.drain-cap b{color:#a5f3fc;font-weight:700}
+.check-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed rgba(148,163,184,.10);font-size:10.5px;color:var(--muted)}
+.check-row:last-child{border-bottom:0}
+.check-row b{color:#bbf7d0;font-size:11.5px;font-variant-numeric:tabular-nums}
+
+/* ============================================================
+   10. 传感反演 / 四步闭环 / 原理
+   ============================================================ */
+.sensor-lead{font-size:10.5px;line-height:1.6;color:var(--muted);margin-bottom:9px}
+.sensor-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:9px}
+.sensor-grid div{
+  background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:10px;
+  padding:6px 7px;display:flex;flex-direction:column;gap:2px;
+}
+.sensor-grid span{font-size:8.5px;color:var(--dim)}
+.sensor-grid b{font-size:11.5px;font-weight:700;color:#dbeafe;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sample-stage{margin:2px 0 9px}
+.sample-stage[hidden]{display:none}
+.sample-head{display:flex;justify-content:space-between;align-items:baseline;font-size:9.5px;color:var(--muted);margin-bottom:5px}
+.sample-head b{font-size:11px;color:#bae6fd;font-variant-numeric:tabular-nums}
+.sample-track{height:5px;border-radius:99px;background:#0a1428;overflow:hidden;border:1px solid var(--line)}
+.sample-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38BDF8,#22C55E);transition:width .2s linear}
+.sample-dots{display:flex;justify-content:space-between;margin-top:6px;padding:0 1px}
+.sample-dots i{width:7px;height:7px;border-radius:50%;background:#22314e;border:1px solid #2d3f60;transition:.2s}
+.sample-dots i.lit{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 8px rgba(56,189,248,.8)}
+.btn.wide{width:100%;margin-top:6px}
+.btn.sensor{background:linear-gradient(180deg,#1b3a63,#12294a);border-color:rgba(56,189,248,.42);color:#d9f2ff}
+.btn.sensor .ico{width:15px;height:15px;color:var(--cyan)}
+.sensor-result{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(148,163,184,.16)}
+.sensor-result[hidden]{display:none}
+.result-line{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap}
+.result-big{font-size:42px;line-height:1;font-weight:800;letter-spacing:-2px;color:#7dd3fc;font-variant-numeric:tabular-nums}
+.result-big em{font-style:normal;font-size:15px;color:var(--muted);letter-spacing:0;margin-left:1px}
+.result-cap{font-size:9.5px;color:var(--muted);line-height:1.4;padding-bottom:4px}
+.conf{font-size:9px;font-weight:700;padding:2px 6px;border-radius:999px;border:1px solid;white-space:nowrap}
+.conf.high{color:#86efac;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.10)}
+.conf.mid{color:#fcd34d;border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.10)}
+.conf.low{color:#fca5a5;border-color:rgba(220,38,38,.4);background:rgba(220,38,38,.10)}
+.result-meta{font-size:9.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.result-grid div{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.result-grid span{display:block;font-size:8.5px;color:var(--dim)}
+.result-grid b{font-size:11.5px;color:#e2f2ff;font-variant-numeric:tabular-nums}
+.sensor-hint{font-size:9.5px;line-height:1.5;color:#fcd34d;margin-top:7px}
+.forecast{margin-top:10px;padding:9px;border-radius:12px;background:rgba(6,14,30,.55);border:1px solid var(--line)}
+.fc-head{display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:var(--muted);margin-bottom:4px}
+.fc-canvas{width:100%;height:86px;display:block}
+.cd-mini{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.cd-mini div{
+  display:flex;flex-direction:column;gap:2px;font-size:8.5px;color:var(--muted);
+  padding:6px 7px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line);
+}
+.cd-mini b{font-size:12px;color:#e8f0fb;font-variant-numeric:tabular-nums}
+.cd-mini b.over{color:#fca5a5}
+.cd-mini b.ok{color:#86efac}
+.loop{position:relative;padding-left:2px}
+.loop-item{display:flex;gap:9px;padding:9px 0;border-bottom:1px dashed rgba(148,163,184,.10)}
+.loop-item:last-child{border-bottom:0;padding-bottom:2px}
+.loop-num{
+  flex:0 0 auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+  font-size:9.5px;font-weight:800;color:#bae6fd;letter-spacing:0;
+  background:linear-gradient(160deg,rgba(56,189,248,.20),rgba(14,165,233,.05));
+  border:1px solid rgba(56,189,248,.28);
+}
+.loop-body h4{font-size:11.5px;font-weight:700;color:#e5f2ff;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.loop-body h4 em{font-style:normal;font-size:8px;font-weight:600;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 5px}
+.loop-body p{font-size:9.5px;line-height:1.55;color:var(--muted);margin-top:3px}
+.formula{
+  font-size:9.5px;line-height:1.6;color:#bae6fd;letter-spacing:.1px;
+  background:rgba(8,18,38,.72);border:1px solid rgba(56,189,248,.16);
+  border-radius:9px;padding:7px 9px;margin-bottom:6px;
+  font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+.method-tip{font-size:9.5px;line-height:1.6;color:var(--muted);margin-top:6px}
+.method-tip b{color:#a5f3fc}
+.tag-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.tag{font-size:8.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 6px}
+
+/* ============================================================
+   11. Toast / 动画
+   ============================================================ */
+.toast{
+  position:absolute;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));
+  transform:translate(-50%,10px);z-index:99;
+  max-width:84vw;padding:9px 14px;border-radius:999px;
+  background:rgba(15,28,52,.97);border:1px solid rgba(56,189,248,.30);
+  color:#dbeafe;font-size:11px;text-align:center;line-height:1.4;
+  box-shadow:0 10px 30px rgba(0,0,0,.5), 0 0 24px rgba(56,189,248,.12);
+  opacity:0;pointer-events:none;transition:opacity .22s, transform .22s;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes dangerPulse{0%,100%{box-shadow:0 0 14px rgba(220,38,38,.18)}50%{box-shadow:0 0 26px rgba(220,38,38,.42)}}
+@keyframes softPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+@keyframes ctaPulse{0%,100%{box-shadow:0 8px 22px rgba(56,189,248,.28)}50%{box-shadow:0 8px 30px rgba(56,189,248,.55)}}
+
+/* ============================================================
+   12. 响应式 / 无障碍
+   ============================================================ */
+@media (max-width:520px), (max-height:540px){
+  .stage{padding:0}
+  .phone{
+    width:100%;max-width:430px;height:100vh;height:100dvh;
+    border-radius:0;border:0;box-shadow:none;
+  }
+}
+@media (max-width:340px){
+  .titles p{display:none}
+}
+@media (max-width:374px){
+  .titles h1{font-size:12px}
+  .badge{font-size:9.5px;padding:0 7px}
+  .kpi-value{font-size:46px}
+  .cd-value{font-size:13px}
+  .card{padding:11px}
+  .main{padding:9px 9px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+<svg class="svg-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-compress" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2c0-.8.9-1.3 1.6-.9l9.1 5.9c.6.4.6 1.3 0 1.7l-9.1 5.9c-.7.4-1.6-.1-1.6-.9V5.2z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 9.5A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M4 4v5.5h5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-profile" viewBox="0 0 24 24"><path d="M3 5v6.2a9 9 0 0 0 18 0V5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 15.4c3.2 0 3.2 1.8 6.4 1.8s3.2-1.8 6.4-1.8 3.2 1.8 5.2 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".65"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.5 15.5l3.4-4.4 3 2.1 4.1-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sensor" viewBox="0 0 24 24"><circle cx="12" cy="13" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3.2M12 20.3v1.2M3.7 13H7M17 13h3.3M6.1 7.1l2.2 2.2M15.7 16.7l2.2 2.2M17.9 7.1l-2.2 2.2M8.3 16.7l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2s6 6.6 6 10.5a6 6 0 0 1-12 0C6 9.8 12 3.2 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-drain" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12h8M12 8v8M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".8"/></symbol>
+</svg>
+<div class="stage">
+  <div class="phone" id="phone">
+    <header class="appbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3.5 14.5c2.6 0 2.6-1.8 5.2-1.8s2.6 1.8 5.2 1.8 2.6-1.8 5.2-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M3.5 18.2c2.6 0 2.6-1.8 5.2-1.8s2.6 1.8 5.2 1.8 2.6-1.8 5.2-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".5"/>
+            <path d="M7 10.8V6.2h10v4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="titles">
+          <h1>下穿立交积水预警 · WF-1</h1>
+          <p>城市微地形 · 移动端交互演示</p>
+        </div>
+      </div>
+      <div class="bar-actions">
+        <div id="statusBadge" class="badge safe" role="status" aria-live="polite">
+          <span class="badge-emoji" id="badgeEmoji">🟢</span>
+          <span id="statusText">安全通行</span>
+        </div>
+        <button id="fsBtn" class="icon-btn" type="button" aria-label="切换全屏" title="全屏">
+          <svg class="ico" aria-hidden="true"><use id="fsIcon" href="#i-expand"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main" id="main">
+      <!-- ================= Tab 1 剖面仿真 ================= -->
+      <section class="panel active" data-panel="sim">
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">实时纵断面</span>
+            <span class="chip">256 m · 高程 1:1</span>
+          </div>
+          <div class="canvas-wrap profile-wrap">
+            <canvas id="profileCanvas" aria-label="下穿立交纵断面与实时水位"></canvas>
+            <div class="start-hint" id="startHint"><i class="pulse-dot"></i>点「播放」开始降雨</div>
+            <div class="canvas-legend">
+              <span><i class="lg-water"></i>积水</span>
+              <span><i class="lg-30"></i>30 cm 熄火</span>
+              <span><i class="lg-60"></i>60 cm 禁行</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="kpi-top">
+            <div>
+              <div class="kpi-label">当前桥底水深</div>
+              <div class="kpi-value"><span id="depthVal">0.0</span><span class="unit">cm</span></div>
+            </div>
+            <div class="kpi-right">
+              <div id="statePill" class="state-pill safe">安全</div>
+              <div class="state-sub">WF-1 液位监测点</div>
+            </div>
+          </div>
+          <p class="kpi-desc" id="stateDesc">桥底干燥，车辆可正常通行</p>
+          <div class="countdown-grid">
+            <div class="cd-card orange">
+              <div class="cd-label">距 30 cm 熄火线</div>
+              <div class="cd-value" id="cd30">6 分 30 秒</div>
+            </div>
+            <div class="cd-card red">
+              <div class="cd-label">距 60 cm 禁行线</div>
+              <div class="cd-value" id="cd60">20 分 17 秒</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="row-head">
+            <span class="row-label">降雨历时</span>
+            <span class="row-value"><b id="timeVal">00:00</b> / 30:00</span>
+          </div>
+          <input id="timeRange" class="range" type="range" min="0" max="1800" step="1" value="0" aria-label="降雨历时">
+          <div class="transport">
+            <button id="resetBtn" class="btn ghost" type="button" aria-label="重置">
+              <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>
+            </button>
+            <button id="playBtn" class="btn primary paused" type="button">
+              <svg class="ico" aria-hidden="true"><use id="playIcon" href="#i-play"/></svg>
+              <span id="playLabel">播放</span>
+            </button>
+            <div class="speed" id="speedGroup">
+              <button type="button" data-speed="1">1×</button>
+              <button type="button" data-speed="5" class="on">5×</button>
+            </div>
+          </div>
+          <div class="keyframes" id="keyframes"></div>
+
+          <div class="control-block">
+            <div class="row-head">
+              <span class="row-label">排水口淤堵率</span>
+              <span class="row-value"><b id="blockVal">65</b><span class="u">%</span></span>
+            </div>
+            <input id="blockRange" class="range" type="range" min="0" max="100" step="1" value="65" aria-label="排水口淤堵率">
+            <div class="presets" id="presets">
+              <button type="button" class="preset" data-block="0">排水畅通 0%</button>
+              <button type="button" class="preset warn on" data-block="65">典型淤堵 65%</button>
+              <button type="button" class="preset danger" data-block="85">极端暴雨 85%</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="row-head">
+              <span class="row-label">降雨强度</span>
+              <span class="row-value"><b id="rainVal">100</b><span class="u">mm/h</span> · <span id="rainCat">暴雨</span></span>
+            </div>
+            <input id="rainRange" class="range" type="range" min="0" max="160" step="5" value="100" aria-label="降雨强度">
+            <div class="rain-scale"><span>0</span><span>40</span><span>80</span><span>120</span><span>160 mm/h</span></div>
+          </div>
+          <p class="note">拖动时间轴可快进；橙色 / 红色虚线为 30 cm 熄火线与 60 cm 禁行线。</p>
+        </article>
+      </section>
+
+      <!-- ================= Tab 2 对比账本 ================= -->
+      <section class="panel" data-panel="chart">
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">水位对比曲线</span>
+            <span class="chip" id="chartChip">0% vs 65%</span>
+          </div>
+          <div class="canvas-wrap chart-wrap">
+            <canvas id="chartCanvas" aria-label="0% 畅通与当前淤堵工况的水位对比曲线"></canvas>
+          </div>
+          <div class="chart-legend">
+            <span><i style="background:#38BDF8"></i>0% 畅通</span>
+            <span id="lgCurWrap"><i id="lgCur" style="background:#F87171"></i>当前淤堵</span>
+            <span class="legend-hint">点按曲线可读数</span>
+          </div>
+          <p class="note" id="chartNote">—</p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">水量守恒账本</span>
+            <span class="chip">实时校核</span>
+          </div>
+          <div class="ledger-total"><span>累计降雨</span><b id="ledRain">0.0</b><em>m³</em></div>
+          <div class="stack-bar">
+            <i id="segStore" class="seg-store"></i>
+            <i id="segInfil" class="seg-infil"></i>
+            <i id="segDrain" class="seg-drain"></i>
+            <i id="segOver" class="seg-over"></i>
+          </div>
+          <div class="ledger">
+            <div class="lrow"><span><i class="dot" style="background:#38BDF8"></i>当前留存</span><b id="ledStore">0.0</b><em>m³</em></div>
+            <div class="lrow"><span><i class="dot" style="background:#14b8a6"></i>累计下渗</span><b id="ledInfil">0.0</b><em>m³</em></div>
+            <div class="lrow"><span><i class="dot" style="background:#22c55e"></i>累计排水</span><b id="ledDrain">0.0</b><em>m³</em></div>
+            <div class="lrow" id="ledOverRow" hidden><span><i class="dot" style="background:#64748b"></i>累计溢流</span><b id="ledOver">0.0</b><em>m³</em></div>
+          </div>
+          <div class="ledger-check" id="ledgerCheck">
+            <span>✓ 累计降雨 = 留存 + 下渗 + 排水</span>
+            <b id="ledgerErr">0.0000%</b>
+          </div>
+          <div class="drain-cap" id="drainCap">有效排水能力 —</div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">模型校核</span>
+            <span class="chip">对标离线解</span>
+          </div>
+          <div class="check-row"><span>0% 畅通 · 30 min 水深</span><b id="chk0">23.6 cm</b></div>
+          <div class="check-row"><span id="chkLabel30">65% 淤堵 · 触 30 cm</span><b id="chk30">6 分 30 秒</b></div>
+          <div class="check-row"><span id="chkLabel60">65% 淤堵 · 触 60 cm</span><b id="chk60">20 分 17 秒</b></div>
+          <p class="note">基准雨量 100 mm/h、汇水面积 1.72 万 m²；集总模型与 512×512 连通水杯离线解同量级，参数集中在代码顶部 CONFIG。</p>
+        </article>
+      </section>
+
+      <!-- ================= Tab 3 反演原理 ================= -->
+      <section class="panel" data-panel="theory">
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">传感器 30 秒反推</span>
+            <span class="chip accent">Sprint 3 · 概念演示</span>
+          </div>
+          <p class="sensor-lead">液位探头连续 30 秒记录桥底水位，用实测涨速对比仿真涨速，反推排水口淤堵率，再快进 30 分钟给出熄火 / 禁行倒计时。</p>
+          <div class="sensor-grid">
+            <div><span>当前水深</span><b id="sH">0.0 cm</b></div>
+            <div><span>真实淤堵</span><b id="sB">65%</b></div>
+            <div><span>雨强</span><b id="sR">100 mm/h</b></div>
+          </div>
+          <div class="sample-stage" id="sampleStage" hidden>
+            <div class="sample-head"><span id="sampleStatus">采样中 · 0 / 30 s</span><b id="sampleLevel">0.0 cm</b></div>
+            <div class="sample-track"><i id="sampleFill"></i></div>
+            <div class="sample-dots" id="sampleDots"></div>
+          </div>
+          <button id="sensorBtn" class="btn sensor wide" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-sensor"/></svg>
+            <span id="sensorBtnLabel">一键模拟 30 秒传感器反推</span>
+          </button>
+          <div class="sensor-result" id="sensorResult" hidden>
+            <div class="result-line">
+              <div class="result-big"><span id="estB">--</span><em>%</em></div>
+              <div class="result-cap">
+                反推排水口淤堵率 <span class="conf high" id="confTag">置信度 高</span><br>
+                <span id="resultMeta">真实 65% · 误差 0 个点</span>
+              </div>
+            </div>
+            <div class="result-grid">
+              <div><span>30 秒实测涨水</span><b id="measRise">+0.0 mm</b></div>
+              <div><span>实测涨速</span><b id="measRate">0.0 mm/min</b></div>
+              <div><span>95% 估计区间</span><b id="estBand">--</b></div>
+              <div><span>30 min 预测终值</span><b id="fcEnd">--</b></div>
+            </div>
+            <div class="forecast">
+              <div class="fc-head"><span>未来 30 分钟快进预测</span><span id="fcChip" class="chip">反推工况</span></div>
+              <canvas id="fcCanvas" class="fc-canvas" aria-label="未来 30 分钟水位预测"></canvas>
+              <div class="cd-mini">
+                <div><span>距 30 cm 熄火线</span><b id="fc30">--</b></div>
+                <div><span>距 60 cm 禁行线</span><b id="fc60">--</b></div>
+              </div>
+            </div>
+            <div class="sensor-hint" id="sensorHint" hidden></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">四步闭环</span>
+            <span class="chip">现场讲解版</span>
+          </div>
+          <div class="loop">
+            <div class="loop-item">
+              <div class="loop-num">01</div>
+              <div class="loop-body">
+                <h4>建模压图<em>Sprint 1</em></h4>
+                <p>Blender 脚本一键生成 256 m 下穿立交；16-bit EXR 四通道打包高程 / 糙率 / 下渗 / 排水口，22 个碰撞体护住凹槽。</p>
+              </div>
+            </div>
+            <div class="loop-item">
+              <div class="loop-num">02</div>
+              <div class="loop-body">
+                <h4>26 万连通水杯<em>Sprint 2A</em></h4>
+                <p>512×512＝262,144 个网格；两轮 pass 先算四向净流出、再汇总更新水深，比例限幅保证总水量不丢不乱。</p>
+              </div>
+            </div>
+            <div class="loop-item">
+              <div class="loop-num">03</div>
+              <div class="loop-body">
+                <h4>18 cm 藏地下<em>Sprint 2B</em></h4>
+                <p>独立水面网格随水深平滑抬升；无水区统一下沉 18 cm 藏进路面，消掉水陆边界的锯齿与 Z-Fighting 闪烁。</p>
+              </div>
+            </div>
+            <div class="loop-item">
+              <div class="loop-num">04</div>
+              <div class="loop-body">
+                <h4>传感反推倒计时<em>Sprint 3</em></h4>
+                <p>30 秒实测涨速对比仿真涨速，反推淤堵率；后台快进 30 分钟，直接给出「距熄火 / 距禁行还剩多久」。</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="card-title">算法一句话</span>
+            <span class="chip">参数可调</span>
+          </div>
+          <div class="formula">积水速度 =（降雨汇入 − 有效排水 − 下渗）÷ 水面面积</div>
+          <div class="formula">有效排水 = 满负荷排水 × (1 − 淤堵率)^1.39 × 当前水深</div>
+          <p class="method-tip">已知雨强和实测涨速，就能反解「有效排水」，再换算成淤堵率。基准雨量下，<b>0% 畅通 30 分钟只到 23.6 cm</b>；<b>65% 淤堵在 6 分 30 秒越过熄火线、20 分 17 秒越过禁行线</b>。</p>
+          <div class="tag-row">
+            <span class="tag">降雨历时 0~30 min</span>
+            <span class="tag">汇水面积 1.72 万 m²</span>
+            <span class="tag">下渗 8 mm/h</span>
+            <span class="tag">溢流水深 4.5 m</span>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <nav class="tabbar" role="tablist" aria-label="功能切换">
+      <button class="tab on" type="button" data-tab="sim" role="tab" aria-selected="true">
+        <svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span>剖面仿真</span>
+      </button>
+      <button class="tab" type="button" data-tab="chart" role="tab" aria-selected="false">
+        <svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg><span>对比账本</span>
+      </button>
+      <button class="tab" type="button" data-tab="theory" role="tab" aria-selected="false">
+        <svg class="ico" aria-hidden="true"><use href="#i-sensor"/></svg><span>反演原理</span>
+      </button>
+    </nav>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ============================================================
+   WF-1 · 城市下穿立交微地形积水预警（移动端交互演示）
+   单文件 / 零依赖 / 无网络请求
+   说明：本文件为「可交互原理演示」，用 1D 纵向集总水量平衡模型
+   复现 Sprint-2 离线 2D 求解的关键结论；所有参数集中在 CONFIG。
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   一、CONFIG · 关键物理参数（改这里即可调参）
+   ------------------------------------------------------------ */
+const CONFIG = {
+  /* --- 场景几何（单位 m，与 Blender 256 m 场景 / sprint2_swe_verify.py 对齐） --- */
+  X_MIN: -110,            // 纵断面左端
+  X_MAX: 110,             // 纵断面右端
+  TRENCH_HALF: 12,        // 桥底槽区半宽（-12 ~ +12）
+  RAMP_END: 92,           // 两侧坡道终点（±92 m）
+  Z_BOTTOM: 0.5,          // 槽底高程
+  Z_TOP: 5.0,             // 坡顶高程
+  ROAD_WIDTH: 15,         // 路面宽（对应离线场 |Y| ≤ 7.5 m）
+
+  /* --- 预警阈值（单位 m） --- */
+  H_ORANGE: 0.30,         // 30 cm 熄火线（排气管进水）
+  H_RED: 0.60,            // 60 cm 禁行线（车辆漂浮 / 水压锁门）
+
+  /* --- 集总水文参数 --- */
+  CATCHMENT_M2: 17200,    // 有效汇水面积（周边引道 + 相邻街区折算，约 1.72 ha）
+  RUNOFF: 0.85,           // 径流系数
+  RAIN_DEFAULT: 100,      // 基准雨强 mm/h（短临暴雨）
+  RAIN_MIN: 0,
+  RAIN_MAX: 160,
+  RAIN_STEP: 5,
+  BLOCK_DEFAULT: 0.65,    // 默认排水口淤堵率
+  BLOCK_POWER: 1.39,      // 有效排水幂律折损指数：f = (1-b)^1.39
+  H_REF_ZERO: 0.2365,     // 0% 畅通 + 基准雨量下的平衡水深（标定锚点，m）
+  INFIL_MMH: 8,           // 湿周面积上的下渗强度（mm/h）
+  MAX_DEPTH: 4.5,         // 水面漫过 ±92 m 坡顶后的溢流水深（m）
+
+  /* --- 时间与播放 --- */
+  DURATION_S: 1800,       // 仿真总时长 30 min
+  SAMPLE_DT: 0.1,         // 轨迹积分步长（s）
+  CURVE_DT: 1,            // 轨迹记录步长（s）
+  SPEED_DEFAULT: 5,       // 默认倍速
+  SPEED_OPTIONS: [1, 5],
+
+  /* --- 传感器 30 秒反演（Sprint 3 概念演示） --- */
+  SENSOR_WINDOW_S: 30,    // 采样窗口
+  SENSOR_SAMPLES: 7,      // 采样点个数
+  SENSOR_NOISE_M: 0.001,  // 液位探头噪声（1 mm）
+  SENSOR_MODEL_ERR: 0.02, // 模型 / 雨强不确定性（2%）
+  SENSOR_SCAN_STEP: 0.01, // 淤堵率网格搜索步长
+
+  /* --- 显示 --- */
+  DPR_MAX: 2,
+  CONF_HIGH: 0.25,        // ≥25 cm 置信度高
+  CONF_MID: 0.12          // 12~25 cm 置信度中，低于 12 cm 为低
+};
+
+/* ------------------------------------------------------------
+   二、派生常量与基础物理
+   ------------------------------------------------------------ */
+const SLOPE = (CONFIG.Z_TOP - CONFIG.Z_BOTTOM) / (CONFIG.RAMP_END - CONFIG.TRENCH_HALF); // 0.05625
+const W = CONFIG.ROAD_WIDTH;
+const INFIL_MS = CONFIG.INFIL_MMH / 1000 / 3600;
+const Q_RAIN_REF = CONFIG.RAIN_DEFAULT / 1000 / 3600 * CONFIG.CATCHMENT_M2 * CONFIG.RUNOFF;
+
+// 水面面积（体积对水深的导数）：槽底 24 m + 两侧三角形
+function dVdh(h){
+  return W * (24 + 2 * h / SLOPE);
+}
+// 体积–水深
+function volumeOf(h){
+  return W * (24 * h + h * h / SLOPE);
+}
+// 水深–体积（二次方程反解）
+function depthOf(V){
+  const v = Math.max(0, V);
+  return -12 * SLOPE + Math.sqrt(144 * SLOPE * SLOPE + SLOPE * v / W);
+}
+function qRainOf(rainMMH){
+  return rainMMH / 1000 / 3600 * CONFIG.CATCHMENT_M2 * CONFIG.RUNOFF;
+}
+// 淤堵折损：0% → 1；100% → 0
+function blockFactor(b){
+  const x = Math.max(0, Math.min(1, 1 - b));
+  return Math.pow(x, CONFIG.BLOCK_POWER);
+}
+// 由「0% 畅通平衡水深」反标定满负荷排水系数（m³/s 每米水头）
+const K_DRAIN = (Q_RAIN_REF - INFIL_MS * dVdh(CONFIG.H_REF_ZERO)) / CONFIG.H_REF_ZERO;
+
+/* ------------------------------------------------------------
+   三、单步水量平衡（体积形式，严格守恒）
+   返回本次子步的 { V, h, infilAdd, drainAdd }
+   ------------------------------------------------------------ */
+function advanceState(V, h, dt, qIn, F, out){
+  const area = dVdh(h);
+  const qInf = INFIL_MS * area;          // m³/s
+  const qOut = K_DRAIN * F * h;          // m³/s
+  const available = V + qIn * dt;        // 本步可用水量
+  let infilAdd = qInf * dt;
+  let drainAdd = qOut * dt;
+  const demand = infilAdd + drainAdd;
+  if (demand > available){
+    // 水不够时按比例削减下渗与排水，绝不出现负水深
+    const s = demand > 0 ? available / demand : 0;
+    infilAdd *= s;
+    drainAdd *= s;
+  }
+  let nextV = available - infilAdd - drainAdd;
+  if (nextV < 0) nextV = 0;
+  const res = out || { V: 0, h: 0, infilAdd: 0, drainAdd: 0 };
+  res.V = nextV;
+  res.h = depthOf(nextV);
+  res.infilAdd = infilAdd;
+  res.drainAdd = drainAdd;
+  return res;
+}
+
+/* ------------------------------------------------------------
+   四、完整 30 分钟轨迹预计算（1 s 记录 + 水量账本）
+   ------------------------------------------------------------ */
+function buildRun(rainMMH, blockage){
+  const rain = Math.max(0, Math.min(CONFIG.RAIN_MAX, Number(rainMMH) || 0));
+  const b = Math.max(0, Math.min(1, Number(blockage) || 0));
+  const qIn = qRainOf(rain);
+  const F = blockFactor(b);
+  const dt = CONFIG.SAMPLE_DT;
+  const perRec = Math.max(1, Math.round(CONFIG.CURVE_DT / dt));
+  const n = Math.round(CONFIG.DURATION_S / CONFIG.CURVE_DT);
+
+  const rec = {
+    t: new Float64Array(n + 1),
+    h: new Float64Array(n + 1),
+    v: new Float64Array(n + 1),
+    rain: new Float64Array(n + 1),
+    infil: new Float64Array(n + 1),
+    drain: new Float64Array(n + 1),
+    over: new Float64Array(n + 1)
+  };
+
+  let V = 0, h = 0, t = 0;
+  let cumRain = 0, cumInfil = 0, cumDrain = 0, cumOver = 0;
+  let t30 = -1, t60 = -1, hMax = 0;
+  const acc = { V: 0, h: 0, infilAdd: 0, drainAdd: 0 };
+
+  for (let i = 1; i <= n; i++){
+    for (let k = 0; k < perRec; k++){
+      const st = advanceState(V, h, dt, qIn, F, acc);
+      V = st.V; h = st.h;
+      cumRain += qIn * dt;
+      cumInfil += st.infilAdd;
+      cumDrain += st.drainAdd;
+      // 漫过坡顶 → 溢流（30 min 内通常不触发，作安全边界保留）
+      if (h > CONFIG.MAX_DEPTH){
+        const vMax = volumeOf(CONFIG.MAX_DEPTH);
+        cumOver += V - vMax;
+        V = vMax; h = CONFIG.MAX_DEPTH;
+      }
+      t += dt;
+      if (t30 < 0 && h >= CONFIG.H_ORANGE) t30 = t;
+      if (t60 < 0 && h >= CONFIG.H_RED) t60 = t;
+      if (h > hMax) hMax = h;
+    }
+    rec.t[i] = t; rec.h[i] = h; rec.v[i] = V;
+    rec.rain[i] = cumRain; rec.infil[i] = cumInfil;
+    rec.drain[i] = cumDrain; rec.over[i] = cumOver;
+  }
+
+  return {
+    rain: rain, blockage: b, qIn: qIn, F: F,
+    t30: t30, t60: t60, hEnd: h, hMax: hMax,
+    n: n, rec: rec
+  };
+}
+
+/* 轨迹插值（1 s 记录之间线性插值；账本各项线性插值仍严格闭合） */
+function sampleRun(run, tSec){
+  const x = Math.max(0, Math.min(CONFIG.DURATION_S, tSec)) / CONFIG.CURVE_DT;
+  const i = Math.min(Math.floor(x), run.n - 1);
+  const f = x - i;
+  const L = function(arr){ return arr[i] + (arr[i + 1] - arr[i]) * f; };
+  return {
+    h: L(run.rec.h), v: L(run.rec.v), rain: L(run.rec.rain),
+    infil: L(run.rec.infil), drain: L(run.rec.drain), over: L(run.rec.over)
+  };
+}
+
+/* ------------------------------------------------------------
+   五、从任意当前状态向后推演（用于倒计时 / 反演预测）
+   ------------------------------------------------------------ */
+function forecastFrom(h0, rainMMH, blockage, seconds, recordEvery){
+  const qIn = qRainOf(rainMMH);
+  const F = blockFactor(blockage);
+  let V = volumeOf(Math.max(0, h0));
+  let h = Math.max(0, h0);
+  let t = 0;
+  const total = Math.max(1, seconds);
+  const dt = 0.5;
+  const stepN = Math.ceil(total / dt);
+  const every = recordEvery || 20;
+  const pts = [{ t: 0, h: h }];
+  let t30 = h >= CONFIG.H_ORANGE ? 0 : -1;
+  let t60 = h >= CONFIG.H_RED ? 0 : -1;
+  let nextRec = every;
+  let hMax = h;
+  const acc = { V: 0, h: 0, infilAdd: 0, drainAdd: 0 };
+
+  for (let i = 1; i <= stepN; i++){
+    const st = advanceState(V, h, dt, qIn, F, acc);
+    V = st.V; h = st.h;
+    if (h > CONFIG.MAX_DEPTH){ V = volumeOf(CONFIG.MAX_DEPTH); h = CONFIG.MAX_DEPTH; }
+    t += dt;
+    if (t30 < 0 && h >= CONFIG.H_ORANGE) t30 = t;
+    if (t60 < 0 && h >= CONFIG.H_RED) t60 = t;
+    if (h > hMax) hMax = h;
+    if (t >= nextRec || i === stepN){
+      pts.push({ t: t, h: h });
+      nextRec += every;
+    }
+  }
+  return { t30: t30, t60: t60, hEnd: h, hMax: hMax, pts: pts };
+}
+
+/* 30 秒采样窗口内的真实水位轨迹（返回各采样时刻的水深） */
+function sampleTrajectory(h0, rainMMH, blockage, windowS, count){
+  const qIn = qRainOf(rainMMH);
+  const F = blockFactor(blockage);
+  let V = volumeOf(Math.max(0, h0));
+  let h = Math.max(0, h0);
+  const dt = 0.25;
+  const stepN = Math.ceil(windowS / dt);
+  const times = [];
+  for (let i = 0; i < count; i++) times.push(windowS * i / (count - 1));
+  const out = [h];
+  let idx = 1;
+  let t = 0;
+  const acc = { V: 0, h: 0, infilAdd: 0, drainAdd: 0 };
+  for (let i = 1; i <= stepN; i++){
+    const st = advanceState(V, h, dt, qIn, F, acc);
+    V = st.V; h = st.h;
+    t += dt;
+    while (idx < count && t >= times[idx] - 1e-9){
+      out.push(h);
+      idx++;
+    }
+  }
+  return out;
+}
+function riseOver(h0, rainMMH, blockage, seconds){
+  const arr = sampleTrajectory(h0, rainMMH, blockage, seconds, 2);
+  return arr[1] - arr[0];
+}
+
+/* ------------------------------------------------------------
+   六、传感器反演：网格搜索淤堵率（对比 30 s 仿真涨水曲线）
+   ------------------------------------------------------------ */
+function estimateBlockage(h0, rainMMH, measuredRise){
+  const step = CONFIG.SENSOR_SCAN_STEP;
+  const scan = [];
+  let best = 0, bestErr = Infinity;
+  const total = Math.round(1 / step);
+  for (let i = 0; i <= total; i++){
+    const b = Math.min(1, i * step);
+    const predicted = riseOver(h0, rainMMH, b, CONFIG.SENSOR_WINDOW_S);
+    const err = Math.abs(predicted - measuredRise);
+    scan.push({ b: b, err: err });
+    if (err < bestErr){ bestErr = err; best = b; }
+  }
+  // 95% 估计区间：残差在「最优 + 2σ」内的淤堵率范围
+  const sigma = Math.max(0.0008, CONFIG.SENSOR_NOISE_M);
+  const cut = bestErr + 1.96 * sigma;
+  let lo = best, hi = best;
+  for (let i = 0; i < scan.length; i++){
+    if (scan[i].err <= cut){
+      if (scan[i].b < lo) lo = scan[i].b;
+      if (scan[i].b > hi) hi = scan[i].b;
+    }
+  }
+  return { est: best, lo: lo, hi: hi, residual: bestErr, scan: scan };
+}
+
+/* ------------------------------------------------------------
+   七、通用小工具
+   ------------------------------------------------------------ */
+function clamp(x, a, b){ return x < a ? a : (x > b ? b : x); }
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function fmtClock(sec){
+  const s = Math.max(0, Math.round(sec));
+  return Math.floor(s / 60) + ':' + pad2(s % 60);
+}
+function fmtDur(sec){
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  if (m <= 0) return r + ' 秒';
+  if (r === 0) return m + ' 分';
+  return m + ' 分 ' + r + ' 秒';
+}
+function fmt1(x){ return (Math.round(x * 10) / 10).toFixed(1); }
+function rainCategory(mmh){
+  if (mmh <= 0) return '停雨';
+  if (mmh < 10) return '小雨';
+  if (mmh < 25) return '中雨';
+  if (mmh < 50) return '大雨';
+  if (mmh <= 100) return '暴雨';
+  return '大暴雨';
+}
+// 标准正态随机数（Box–Muller，带缓存）
+let gaussSpare = null;
+function gauss(){
+  if (gaussSpare !== null){ const v = gaussSpare; gaussSpare = null; return v; }
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  const r = Math.sqrt(-2 * Math.log(u));
+  gaussSpare = r * Math.sin(2 * Math.PI * v);
+  return r * Math.cos(2 * Math.PI * v);
+}
+function smoothstep(a, b, x){
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+/* ------------------------------------------------------------
+   八、DOM 引用与运行状态
+   ------------------------------------------------------------ */
+function $(id){ return document.getElementById(id); }
+
+const UI = {
+  main: $('main'), toast: $('toast'),
+  statusBadge: $('statusBadge'), badgeEmoji: $('badgeEmoji'), statusText: $('statusText'),
+  fsBtn: $('fsBtn'), fsIcon: $('fsIcon'),
+  depthVal: $('depthVal'), statePill: $('statePill'), stateDesc: $('stateDesc'),
+  cd30: $('cd30'), cd60: $('cd60'),
+  timeRange: $('timeRange'), timeVal: $('timeVal'),
+  playBtn: $('playBtn'), playIcon: $('playIcon'), playLabel: $('playLabel'),
+  resetBtn: $('resetBtn'), speedGroup: $('speedGroup'), keyframes: $('keyframes'),
+  blockRange: $('blockRange'), blockVal: $('blockVal'), presets: $('presets'),
+  rainRange: $('rainRange'), rainVal: $('rainVal'), rainCat: $('rainCat'),
+  profileCanvas: $('profileCanvas'), startHint: $('startHint'),
+  chartCanvas: $('chartCanvas'), chartChip: $('chartChip'), chartNote: $('chartNote'), lgCur: $('lgCur'), lgCurWrap: $('lgCurWrap'),
+  ledRain: $('ledRain'), ledStore: $('ledStore'), ledInfil: $('ledInfil'),
+  ledDrain: $('ledDrain'), ledOver: $('ledOver'), ledOverRow: $('ledOverRow'),
+  segStore: $('segStore'), segInfil: $('segInfil'), segDrain: $('segDrain'), segOver: $('segOver'),
+  ledgerCheck: $('ledgerCheck'), ledgerErr: $('ledgerErr'), drainCap: $('drainCap'),
+  chk0: $('chk0'), chk30: $('chk30'), chk60: $('chk60'),
+  chkLabel30: $('chkLabel30'), chkLabel60: $('chkLabel60'),
+  sH: $('sH'), sB: $('sB'), sR: $('sR'),
+  sensorBtn: $('sensorBtn'), sensorBtnLabel: $('sensorBtnLabel'),
+  sampleStage: $('sampleStage'), sampleStatus: $('sampleStatus'), sampleLevel: $('sampleLevel'),
+  sampleFill: $('sampleFill'), sampleDots: $('sampleDots'),
+  sensorResult: $('sensorResult'), estB: $('estB'), confTag: $('confTag'), resultMeta: $('resultMeta'),
+  measRise: $('measRise'), measRate: $('measRate'), estBand: $('estBand'), fcEnd: $('fcEnd'),
+  fcCanvas: $('fcCanvas'), fc30: $('fc30'), fc60: $('fc60'), fcChip: $('fcChip'), sensorHint: $('sensorHint')
+};
+
+const state = {
+  t: 0,
+  playing: false,
+  speed: CONFIG.SPEED_DEFAULT,
+  rain: CONFIG.RAIN_DEFAULT,
+  blockage: CONFIG.BLOCK_DEFAULT,
+  tab: 'sim',
+  run: null,
+  refRun: null,
+  lastText: 0,
+  lastChart: 0,
+  focusChart: null
+};
+
+const refCache = { rain: null, run: null };
+
+function getRefRun(rain){
+  if (refCache.rain !== rain){
+    refCache.rain = rain;
+    refCache.run = buildRun(rain, 0);
+  }
+  return refCache.run;
+}
+
+/* ------------------------------------------------------------
+   九、轻提示
+   ------------------------------------------------------------ */
+let toastTimer = 0;
+function toast(msg){
+  UI.toast.textContent = msg;
+  UI.toast.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ UI.toast.classList.remove('show'); }, 2300);
+}
+
+/* ------------------------------------------------------------
+   十、状态判定 / 倒计时文案
+   ------------------------------------------------------------ */
+function statusOf(h){
+  if (h >= CONFIG.H_RED){
+    return { key: 'danger', emoji: '🔴', text: '60cm 禁行封路', pill: '禁行封路', desc: '车辆漂浮失控、水压锁门，立即封路并撤离' };
+  }
+  if (h >= CONFIG.H_ORANGE){
+    return { key: 'warn', emoji: '🟠', text: '30cm 熄火预警', pill: '熄火预警', desc: '排气管进水风险，提示减速 / 劝返' };
+  }
+  return { key: 'safe', emoji: '🟢', text: '安全通行', pill: '安全', desc: '桥底积水低于 30 cm，可谨慎通行' };
+}
+function countdownInfo(hNow, crossT, threshold){
+  if (hNow >= threshold){
+    if (crossT >= 0 && state.t >= crossT) return { text: '已越过 ' + fmtDur(state.t - crossT), cls: 'over' };
+    return { text: '已越过警戒线', cls: 'over' };
+  }
+  if (crossT < 0) return { text: '本场不会触及', cls: 'dim' };
+  const rem = crossT - state.t;
+  return { text: '还剩 ' + fmtDur(rem), cls: rem <= 60 ? 'soon' : '' };
+}
+
+/* ------------------------------------------------------------
+   十一、Tab 路由
+   ------------------------------------------------------------ */
+function setTab(name, silent){
+  if (name !== 'sim' && name !== 'chart' && name !== 'theory') name = 'sim';
+  state.tab = name;
+  const panels = document.querySelectorAll('.panel');
+  for (let i = 0; i < panels.length; i++){
+    panels[i].classList.toggle('active', panels[i].getAttribute('data-panel') === name);
+  }
+  const tabs = document.querySelectorAll('.tab');
+  for (let j = 0; j < tabs.length; j++){
+    const on = tabs[j].getAttribute('data-tab') === name;
+    tabs[j].classList.toggle('on', on);
+    tabs[j].setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  UI.main.scrollTop = 0;
+  state.focusChart = null;
+  if (!silent){
+    try { history.replaceState(null, '', '#' + name); } catch (e) { /* file:// 下个别环境忽略 */ }
+  }
+  if (name === 'chart') drawChart();
+  if (name === 'theory') drawForecastChart();
+  updateAll(true);
+}
+
+/* ------------------------------------------------------------
+   十二、重建轨迹 / 同步静态文案
+   ------------------------------------------------------------ */
+function rebuild(resetTime){
+  if (resetTime) state.t = 0;
+  state.run = buildRun(state.rain, state.blockage);
+  state.refRun = state.blockage === 0 ? state.run : getRefRun(state.rain);
+  invalidateSensor();
+  syncStaticLabels();
+  updateAll(true);
+  updateKeyframes();
+  if (state.tab === 'chart') drawChart();
+}
+
+function syncStaticLabels(){
+  const pct = Math.round(state.blockage * 100);
+  UI.blockVal.textContent = String(pct);
+  UI.rainVal.textContent = String(state.rain);
+  UI.rainCat.textContent = rainCategory(state.rain);
+  UI.sB.textContent = pct + '%';
+  UI.sR.textContent = state.rain + ' mm/h';
+  UI.chartChip.textContent = pct === 0 ? ('当前 0% 畅通 · ' + state.rain + ' mm/h') : ('0% vs ' + pct + '% · ' + state.rain + ' mm/h');
+  UI.lgCurWrap.hidden = pct === 0;
+  UI.chkLabel30.textContent = '当前工况 ' + pct + '% · 触 30 cm';
+  UI.chkLabel60.textContent = '当前工况 ' + pct + '% · 触 60 cm';
+  UI.chk0.textContent = fmt1(state.refRun.hEnd * 100) + ' cm';
+  UI.chk30.textContent = state.run.t30 > 0 ? fmtDur(state.run.t30) : '不触及';
+  UI.chk60.textContent = state.run.t60 > 0 ? fmtDur(state.run.t60) : '不触及';
+
+  const run = state.run;
+  const ref = state.refRun;
+  let note = '';
+  if (pct === 0){
+    note = '当前为 0% 畅通工况：基准雨量下 30 分钟水位收敛在 ' + fmt1(run.hEnd * 100) + ' cm，不会越过 30 cm 熄火线。';
+  } else if (run.t30 < 0){
+    note = '当前 ' + pct + '% 淤堵：30 分钟内不会越过 30 cm 熄火线。';
+  } else {
+    note = '当前 ' + pct + '% 淤堵：' + fmtClock(run.t30) + ' 越过 30 cm';
+    if (run.t60 > 0) note += '，' + fmtClock(run.t60) + ' 越过 60 cm';
+    note += '；0% 畅通 30 分钟终值 ' + fmt1(ref.hEnd * 100) + ' cm。';
+  }
+  UI.chartNote.textContent = note;
+
+  const presets = UI.presets.querySelectorAll('.preset');
+  for (let i = 0; i < presets.length; i++){
+    presets[i].classList.toggle('on', Number(presets[i].getAttribute('data-block')) === pct);
+  }
+  UI.blockRange.style.setProperty('--rc', blockColor(state.blockage));
+  paintRange(UI.blockRange, state.blockage * 100);
+  paintRange(UI.rainRange, state.rain / CONFIG.RAIN_MAX * 100);
+  UI.lgCur.style.background = '#F87171';
+}
+
+function blockColor(b){
+  if (b < 0.5) return '#38BDF8';
+  if (b < 0.8) return '#F59E0B';
+  return '#DC2626';
+}
+function paintRange(input, pct){
+  input.style.setProperty('--p', clamp(pct, 0, 100) + '%');
+}
+
+/* ------------------------------------------------------------
+   十三、总刷新（10 Hz 文案 + 每帧画布）
+   ------------------------------------------------------------ */
+function updateAll(force){
+  const now = performance.now();
+  if (!force && now - state.lastText < 90) return;
+  state.lastText = now;
+
+  const s = sampleRun(state.run, state.t);
+  const h = s.h;
+  const info = statusOf(h);
+
+  UI.depthVal.textContent = fmt1(h * 100);
+  UI.statusText.textContent = info.text;
+  UI.badgeEmoji.textContent = info.emoji;
+  UI.statusBadge.className = 'badge ' + info.key;
+  UI.statePill.className = 'state-pill ' + info.key;
+  UI.statePill.textContent = info.pill;
+  UI.stateDesc.textContent = info.desc;
+
+  const c1 = countdownInfo(h, state.run.t30, CONFIG.H_ORANGE);
+  const c2 = countdownInfo(h, state.run.t60, CONFIG.H_RED);
+  UI.cd30.className = 'cd-value ' + c1.cls;
+  UI.cd60.className = 'cd-value ' + c2.cls;
+  UI.cd30.textContent = c1.text;
+  UI.cd60.textContent = c2.text;
+
+  UI.timeVal.textContent = fmtClock(state.t);
+  UI.timeRange.value = String(Math.round(state.t));
+  paintRange(UI.timeRange, state.t / CONFIG.DURATION_S * 100);
+  UI.startHint.classList.toggle('hide', state.t > 0.5 || state.playing);
+
+  UI.sH.textContent = fmt1(h * 100) + ' cm';
+  paintRange(UI.rainRange, state.rain / CONFIG.RAIN_MAX * 100);
+
+  updateLedger(s);
+  updateTransport();
+}
+
+function updateLedger(s){
+  const total = s.rain;
+  const sum = s.v + s.infil + s.drain + s.over;
+  const errPct = total > 1e-9 ? Math.abs(total - sum) / total * 100 : 0;
+
+  UI.ledRain.textContent = fmt1(total);
+  UI.ledStore.textContent = fmt1(s.v);
+  UI.ledInfil.textContent = fmt1(s.infil);
+  UI.ledDrain.textContent = fmt1(s.drain);
+  UI.ledOver.textContent = fmt1(s.over);
+  UI.ledOverRow.hidden = s.over < 0.05;
+
+  const pct = function(x){ return total > 1e-9 ? (x / total * 100) : 0; };
+  UI.segStore.style.width = pct(s.v).toFixed(2) + '%';
+  UI.segInfil.style.width = pct(s.infil).toFixed(2) + '%';
+  UI.segDrain.style.width = pct(s.drain).toFixed(2) + '%';
+  UI.segOver.style.width = pct(s.over).toFixed(2) + '%';
+
+  UI.ledgerErr.textContent = (errPct < 0.00005 ? '0.0000' : errPct.toFixed(4)) + '%';
+  UI.ledgerCheck.classList.toggle('bad', errPct > 0.01);
+
+  const qFull = K_DRAIN * CONFIG.H_REF_ZERO * 3600;
+  const qEff = K_DRAIN * state.run.F * CONFIG.H_REF_ZERO * 3600;
+  UI.drainCap.innerHTML = '参考水头 23.6 cm 下有效排水 ≈ <b>' + Math.round(qEff) +
+    ' m³/h</b>（畅通 ' + Math.round(qFull) + ' m³/h，淤堵折损 ' +
+    Math.round((1 - qEff / Math.max(qFull, 1)) * 100) + '%）';
+}
+
+function updateTransport(){
+  UI.playLabel.textContent = state.playing ? '暂停' : '播放';
+  UI.playIcon.setAttribute('href', state.playing ? '#i-pause' : '#i-play');
+  UI.playBtn.classList.toggle('paused', !state.playing && state.t < 1);
+  UI.playBtn.setAttribute('aria-label', state.playing ? '暂停仿真' : '播放仿真');
+  const btns = UI.speedGroup.querySelectorAll('button');
+  for (let i = 0; i < btns.length; i++){
+    btns[i].classList.toggle('on', Number(btns[i].getAttribute('data-speed')) === state.speed);
+  }
+}
+
+/* ------------------------------------------------------------
+   十四、关键帧 / 播放 / 定位
+   ------------------------------------------------------------ */
+function updateKeyframes(){
+  const run = state.run;
+  const items = [{ label: '起点 0:00', t: 0 }];
+  if (run.t30 > 0) items.push({ label: '熄火线 ' + fmtClock(run.t30), t: Math.min(CONFIG.DURATION_S, run.t30 + 2) });
+  if (run.t60 > 0) items.push({ label: '禁行线 ' + fmtClock(run.t60), t: Math.min(CONFIG.DURATION_S, run.t60 + 2) });
+  UI.keyframes.innerHTML = '';
+  items.forEach(function(item){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = item.label;
+    b.addEventListener('click', function(){ seek(item.t, true); });
+    UI.keyframes.appendChild(b);
+  });
+}
+function seek(t, pause){
+  state.t = clamp(t, 0, CONFIG.DURATION_S);
+  if (pause){ state.playing = false; }
+  invalidateSensor();
+  updateTransport();
+  updateAll(true);
+}
+function togglePlay(){
+  if (state.t >= CONFIG.DURATION_S - 0.01) state.t = 0;
+  state.playing = !state.playing;
+  if (state.playing) invalidateSensor();
+  updateTransport();
+  updateAll(true);
+}
+
+/* ------------------------------------------------------------
+   十五、事件绑定
+   ------------------------------------------------------------ */
+function bindEvents(){
+  UI.playBtn.addEventListener('click', togglePlay);
+
+  UI.resetBtn.addEventListener('click', function(){
+    state.playing = false;
+    state.t = 0;
+    invalidateSensor();
+    updateTransport();
+    updateAll(true);
+    toast('已回到 0:00');
+  });
+
+  UI.timeRange.addEventListener('input', function(){
+    state.playing = false;
+    state.t = clamp(Number(UI.timeRange.value), 0, CONFIG.DURATION_S);
+    invalidateSensor();
+    updateTransport();
+    updateAll(true);
+  });
+
+  UI.blockRange.addEventListener('input', function(){
+    state.playing = false;
+    state.blockage = clamp(Number(UI.blockRange.value) / 100, 0, 1);
+    state.t = 0;
+    rebuild(false);
+  });
+
+  UI.rainRange.addEventListener('input', function(){
+    state.playing = false;
+    state.rain = clamp(Number(UI.rainRange.value), CONFIG.RAIN_MIN, CONFIG.RAIN_MAX);
+    state.t = 0;
+    rebuild(false);
+  });
+
+  const presets = UI.presets.querySelectorAll('.preset');
+  for (let i = 0; i < presets.length; i++){
+    presets[i].addEventListener('click', function(){
+      const pct = Number(presets[i].getAttribute('data-block'));
+      state.blockage = clamp(pct / 100, 0, 1);
+      state.t = 0;
+      state.playing = true;
+      rebuild(false);
+      updateTransport();
+      toast(pct + '% 淤堵 · ' + state.speed + '× 播放中');
+    });
+  }
+
+  UI.speedGroup.addEventListener('click', function(ev){
+    const btn = ev.target.closest('button[data-speed]');
+    if (!btn) return;
+    state.speed = Number(btn.getAttribute('data-speed')) || 1;
+    updateTransport();
+  });
+
+  UI.sensorBtn.addEventListener('click', function(){ startSensor(); });
+
+  const tabs = document.querySelectorAll('.tab');
+  for (let i = 0; i < tabs.length; i++){
+    tabs[i].addEventListener('click', function(){
+      setTab(tabs[i].getAttribute('data-tab'), false);
+    });
+  }
+
+  UI.fsBtn.addEventListener('click', function(){
+    const el = document.documentElement;
+    if (!document.fullscreenElement){
+      if (!el.requestFullscreen){
+        toast('当前浏览器不支持全屏，可「添加到主屏幕」后全屏打开');
+        return;
+      }
+      const p = el.requestFullscreen();
+      if (p && p.catch) p.catch(function(){ toast('全屏被浏览器拦截，可添加到主屏幕'); });
+    } else if (document.exitFullscreen){
+      document.exitFullscreen();
+    }
+  });
+  document.addEventListener('fullscreenchange', function(){
+    const on = !!document.fullscreenElement;
+    UI.fsIcon.setAttribute('href', on ? '#i-compress' : '#i-expand');
+    UI.fsBtn.setAttribute('aria-label', on ? '退出全屏' : '切换全屏');
+  });
+
+  window.addEventListener('hashchange', function(){
+    setTab((location.hash || '').replace('#', ''), true);
+  });
+
+  bindChartPointer();
+}
+
+/* ------------------------------------------------------------
+   十六、主循环（rAF）
+   ------------------------------------------------------------ */
+let lastFrame = 0;
+function loop(ts){
+  if (!lastFrame) lastFrame = ts;
+  const dtReal = Math.min(0.12, Math.max(0, (ts - lastFrame) / 1000));
+  lastFrame = ts;
+
+  if (state.playing){
+    state.t += dtReal * state.speed;
+    if (state.t >= CONFIG.DURATION_S){
+      state.t = CONFIG.DURATION_S;
+      state.playing = false;
+      updateTransport();
+      toast('30 分钟仿真结束');
+      updateAll(true);
+    }
+    updateAll(false);
+  }
+
+  if (state.tab === 'sim'){
+    drawProfile(ts);
+  } else if (state.tab === 'chart'){
+    if (ts - state.lastChart > 90){
+      drawChart();
+      state.lastChart = ts;
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ------------------------------------------------------------
+   十七、Canvas 通用工具
+   ------------------------------------------------------------ */
+function canvasCtx(canvas){
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(0, Math.round(rect.width));
+  const h = Math.max(0, Math.round(rect.height));
+  if (w < 8 || h < 8) return { ctx: null, w: w, h: h };
+  const dpr = Math.min(CONFIG.DPR_MAX, window.devicePixelRatio || 1);
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (canvas.width !== pw || canvas.height !== ph){
+    canvas.width = pw; canvas.height = ph;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx: ctx, w: w, h: h };
+}
+function roundRectPath(ctx, x, y, w, h, r){
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+
+/* ------------------------------------------------------------
+   十八、纵断面渲染
+   ------------------------------------------------------------ */
+const PROFILE_Z_TOP = 5.85;
+const RAIN_DROPS = [];
+(function initRainDrops(){
+  for (let i = 0; i < 38; i++){
+    RAIN_DROPS.push({
+      x: Math.random(),
+      y: Math.random(),
+      v: 0.55 + Math.random() * 0.6,
+      len: 0.008 + Math.random() * 0.012,
+      a: 0.08 + Math.random() * 0.20
+    });
+  }
+})();
+
+function terrainZ(x){
+  const ax = Math.abs(x);
+  if (ax <= CONFIG.TRENCH_HALF) return CONFIG.Z_BOTTOM;
+  if (ax >= CONFIG.RAMP_END) return CONFIG.Z_TOP;
+  return CONFIG.Z_BOTTOM + (ax - CONFIG.TRENCH_HALF) * SLOPE;
+}
+
+function drawProfile(ts){
+  const cv = UI.profileCanvas;
+  const box = canvasCtx(cv);
+  if (!box.ctx) return;
+  const ctx = box.ctx, w = box.w, h = box.h;
+  const padL = 10, padR = 10, padT = 9, padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const xMin = -110, xMax = 110;
+  const X = function(x){ return padL + (x - xMin) / (xMax - xMin) * plotW; };
+  const Y = function(z){ return padT + (PROFILE_Z_TOP - z) / PROFILE_Z_TOP * plotH; };
+  const s = sampleRun(state.run, state.t);
+  const depth = s.h;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // 背景微光
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, 'rgba(18,38,70,.55)');
+  sky.addColorStop(0.6, 'rgba(10,22,44,.15)');
+  sky.addColorStop(1, 'rgba(6,14,30,.0)');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  // 远处桥台的虚线基准（±12 m 桥洞边界）
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148,163,184,.16)';
+  ctx.setLineDash([2, 5]);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(X(-CONFIG.TRENCH_HALF), Y(5.25));
+  ctx.lineTo(X(-CONFIG.TRENCH_HALF), Y(CONFIG.Z_BOTTOM));
+  ctx.moveTo(X(CONFIG.TRENCH_HALF), Y(5.25));
+  ctx.lineTo(X(CONFIG.TRENCH_HALF), Y(CONFIG.Z_BOTTOM));
+  ctx.stroke();
+  ctx.restore();
+
+  // 上跨桥面板（横向为跨街宽度，纵向剖面里呈一块横板）
+  const bx1 = X(-22), bx2 = X(22), by1 = Y(5.74), by2 = Y(5.26);
+  const deckGrad = ctx.createLinearGradient(0, by1, 0, by2);
+  deckGrad.addColorStop(0, '#33486c');
+  deckGrad.addColorStop(0.45, '#22365a');
+  deckGrad.addColorStop(1, '#111e36');
+  ctx.fillStyle = deckGrad;
+  ctx.fillRect(bx1, by1, bx2 - bx1, by2 - by1);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(bx1, by1, bx2 - bx1, by2 - by1);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(148,163,184,.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let px = bx1 - (by2 - by1); px < bx2 + (by2 - by1); px += 7){
+    ctx.moveTo(px, by2);
+    ctx.lineTo(px + (by2 - by1), by1);
+  }
+  ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(125,211,252,.34)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx1 + 0.5, by1 + 0.5, bx2 - bx1 - 1, by2 - by1 - 1);
+  ctx.fillStyle = 'rgba(2,8,20,.55)';
+  ctx.fillRect(bx1, by2, bx2 - bx1, 3);
+  ctx.fillStyle = 'rgba(186,230,253,.78)';
+  ctx.font = '700 8px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('上跨桥面', (bx1 + bx2) / 2, (by1 + by2) / 2 + 0.5);
+
+  // 地面填充
+  const gGrad = ctx.createLinearGradient(0, Y(5.0), 0, Y(0));
+  gGrad.addColorStop(0, '#182740');
+  gGrad.addColorStop(1, '#0a1426');
+  ctx.beginPath();
+  ctx.moveTo(X(xMin), Y(terrainZ(xMin)));
+  for (let x = xMin; x <= xMax; x += 2){
+    ctx.lineTo(X(x), Y(terrainZ(x)));
+  }
+  ctx.lineTo(X(xMax), Y(0));
+  ctx.lineTo(X(xMin), Y(0));
+  ctx.closePath();
+  ctx.fillStyle = gGrad;
+  ctx.fill();
+
+  // 路面线
+  ctx.beginPath();
+  ctx.moveTo(X(xMin), Y(terrainZ(xMin)));
+  for (let x = xMin; x <= xMax; x += 2){
+    ctx.lineTo(X(x), Y(terrainZ(x)));
+  }
+  ctx.strokeStyle = 'rgba(66,92,130,.85)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(125,211,252,.20)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  // 水体
+  if (depth > 0.004){
+    const zs = CONFIG.Z_BOTTOM + depth;
+    const xw = Math.min(CONFIG.RAMP_END, CONFIG.TRENCH_HALF + depth / SLOPE);
+    const yS = Y(zs);
+    const amp = 1.15 * smoothstep(0.0, 0.05, depth);
+    const wave = function(px, layer){
+      return Math.sin(px * 0.115 + ts * 0.0024 + layer * 1.9) * amp;
+    };
+    const waterPath = function(){
+      const lx = X(-xw), rx = X(xw);
+      ctx.beginPath();
+      ctx.moveTo(lx, yS + wave(lx, 0));
+      const steps = 42;
+      for (let i = 1; i <= steps; i++){
+        const px = lx + (rx - lx) * i / steps;
+        ctx.lineTo(px, yS + wave(px, 0));
+      }
+      ctx.lineTo(X(xw), Y(zs));
+      ctx.lineTo(X(CONFIG.TRENCH_HALF), Y(CONFIG.Z_BOTTOM));
+      ctx.lineTo(X(-CONFIG.TRENCH_HALF), Y(CONFIG.Z_BOTTOM));
+      ctx.lineTo(X(-xw), Y(zs));
+      ctx.closePath();
+    };
+
+    waterPath();
+    const wg = ctx.createLinearGradient(0, yS, 0, Y(CONFIG.Z_BOTTOM));
+    wg.addColorStop(0, 'rgba(125,211,252,.78)');
+    wg.addColorStop(0.22, 'rgba(56,189,248,.52)');
+    wg.addColorStop(1, 'rgba(7,89,133,.90)');
+    ctx.fillStyle = wg;
+    ctx.fill();
+
+    // 水体内的高光与暗流
+    ctx.save();
+    waterPath();
+    ctx.clip();
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++){
+      const oy = yS + 4 + i * 4.5;
+      ctx.beginPath();
+      for (let px = X(-xw); px <= X(xw); px += 4){
+        const yy = oy + Math.sin(px * 0.085 + ts * 0.0016 + i * 2.1) * (0.7 + i * 0.2);
+        if (px === X(-xw)) ctx.moveTo(px, yy); else ctx.lineTo(px, yy);
+      }
+      ctx.strokeStyle = 'rgba(186,230,253,' + (0.12 - i * 0.028) + ')';
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 水面亮边
+    ctx.beginPath();
+    const lx = X(-xw), rx = X(xw);
+    ctx.moveTo(lx, yS + wave(lx, 0));
+    for (let i = 1; i <= 42; i++){
+      const px = lx + (rx - lx) * i / 42;
+      ctx.lineTo(px, yS + wave(px, 0));
+    }
+    ctx.strokeStyle = 'rgba(224,242,254,.95)';
+    ctx.lineWidth = 1.4;
+    ctx.shadowColor = 'rgba(56,189,248,.85)';
+    ctx.shadowBlur = 9;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // 30 / 60 cm 阈值虚线（槽内高亮 + 全幅淡基准）
+  drawThreshold(ctx, X, Y, CONFIG.Z_BOTTOM + CONFIG.H_ORANGE, 'rgba(245,158,11,', 0.3 / SLOPE + CONFIG.TRENCH_HALF, w, padL, padR);
+  drawThreshold(ctx, X, Y, CONFIG.Z_BOTTOM + CONFIG.H_RED, 'rgba(220,38,38,', 0.6 / SLOPE + CONFIG.TRENCH_HALF, w, padL, padR);
+
+  // 液位探头
+  const probeX = X(0);
+  const probeTop = Y(1.30);
+  const probeBot = Y(CONFIG.Z_BOTTOM);
+  ctx.strokeStyle = 'rgba(148,163,184,.55)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(probeX, probeTop);
+  ctx.lineTo(probeX, probeBot);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(148,163,184,.75)';
+  for (let i = 1; i <= 4; i++){
+    const yy = probeTop + (probeBot - probeTop) * i / 5;
+    ctx.fillRect(probeX - 3, yy, 6, 1);
+  }
+  const ySurf = Y(CONFIG.Z_BOTTOM + Math.max(depth, 0.0));
+  const pulse = 3.2 + Math.sin(ts * 0.0055) * 0.8;
+  ctx.beginPath();
+  ctx.arc(probeX, ySurf, pulse, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(56,189,248,.95)';
+  ctx.shadowColor = 'rgba(56,189,248,.9)';
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(186,230,253,.9)';
+  ctx.font = '600 8px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('液位探头', probeX + 7, probeTop - 5);
+
+  // 尺寸标注
+  ctx.fillStyle = 'rgba(143,163,192,.75)';
+  ctx.font = '600 8px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  const bracketY = Y(0) - 7;
+  const b1 = X(-CONFIG.TRENCH_HALF), b2 = X(CONFIG.TRENCH_HALF);
+  ctx.strokeStyle = 'rgba(143,163,192,.38)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(b1, bracketY - 3); ctx.lineTo(b1, bracketY + 3);
+  ctx.moveTo(b1, bracketY); ctx.lineTo(b2, bracketY);
+  ctx.moveTo(b2, bracketY - 3); ctx.lineTo(b2, bracketY + 3);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(143,163,192,.82)';
+  ctx.fillText('桥底槽区 24 m', (b1 + b2) / 2, bracketY + 10);
+  ctx.textAlign = 'left';
+  ctx.fillText('−110 m', X(xMin), bracketY + 10);
+  ctx.textAlign = 'right';
+  ctx.fillText('+110 m', X(xMax), bracketY + 10);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(143,163,192,.65)';
+  ctx.fillText('坡顶 5.0 m', X(88), Y(5.0) - 4);
+  ctx.textAlign = 'left';
+  ctx.fillText('坡道 5.6%', X(48), Y(3.0) - 4);
+
+  // 雨丝
+  if (state.playing && state.rain > 0){
+    const n = Math.min(RAIN_DROPS.length, Math.round(8 + state.rain / 6));
+    const dt = 0.016;
+    for (let i = 0; i < n; i++){
+      const d = RAIN_DROPS[i];
+      d.y += d.v * dt * 0.55;
+      if (d.y > 1.02){ d.y = -0.05; d.x = Math.random(); }
+      const px = d.x * w;
+      const py = d.y * h;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - 1.6, py + d.len * h);
+      ctx.strokeStyle = 'rgba(148,197,255,' + d.a.toFixed(3) + ')';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+}
+
+function drawThreshold(ctx, X, Y, z, rgb, xHalf, w, padL, padR){
+  const y = Y(z);
+  const xl = X(-xHalf), xr = X(xHalf);
+  ctx.save();
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([5, 4]);
+  // 全幅淡基准
+  ctx.strokeStyle = rgb + '0.14)';
+  ctx.beginPath();
+  ctx.moveTo(padL, y);
+  ctx.lineTo(w - padR, y);
+  ctx.stroke();
+  // 槽内高亮
+  ctx.strokeStyle = rgb + '0.92)';
+  ctx.beginPath();
+  ctx.moveTo(xl, y);
+  ctx.lineTo(xr, y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------
+   十九、对比曲线渲染
+   ------------------------------------------------------------ */
+function drawChart(){
+  const cv = UI.chartCanvas;
+  const box = canvasCtx(cv);
+  if (!box.ctx) return;
+  const ctx = box.ctx, w = box.w, h = box.h;
+  const padL = 31, padR = 9, padT = 12, padB = 20;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const yMax = Math.max(80, Math.ceil(Math.max(state.run.hMax, state.refRun.hMax) * 100 * 1.12 / 10) * 10);
+  const X = function(t){ return padL + clamp(t, 0, CONFIG.DURATION_S) / CONFIG.DURATION_S * plotW; };
+  const Y = function(cm){ return padT + plotH - clamp(cm, 0, yMax) / yMax * plotH; };
+
+  ctx.clearRect(0, 0, w, h);
+
+  // 网格
+  ctx.font = '600 7.5px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right';
+  ctx.lineWidth = 1;
+  for (let cm = 0; cm <= yMax; cm += 20){
+    const y = Y(cm);
+    ctx.strokeStyle = cm === 0 ? 'rgba(148,163,184,.28)' : 'rgba(148,163,184,.10)';
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(143,163,192,.6)';
+    ctx.fillText(String(cm), padL - 4, y);
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let m = 0; m <= 30; m += 5){
+    const x = X(m * 60);
+    ctx.strokeStyle = 'rgba(148,163,184,.08)';
+    ctx.beginPath();
+    ctx.moveTo(x, padT);
+    ctx.lineTo(x, padT + plotH);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(143,163,192,.55)';
+    ctx.fillText(String(m), x, padT + plotH + 4);
+  }
+  // 阈值水平线
+  const th = [
+    { cm: 30, color: 'rgba(245,158,11,', label: '30' },
+    { cm: 60, color: 'rgba(220,38,38,', label: '60' }
+  ];
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  for (let i = 0; i < th.length; i++){
+    const y = Y(th[i].cm);
+    if (th[i].cm > yMax) continue;
+    ctx.strokeStyle = th[i].color + '0.62)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.fillStyle = th[i].color + '0.95)';
+    ctx.font = '700 7.5px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(th[i].label + ' cm', w - padR, y - 1);
+  }
+  ctx.restore();
+
+  // 曲线（0% 时两条曲线完全重合，只画一条，避免盖住蓝线）
+  const sameAsRef = state.blockage === 0;
+  drawCurve(ctx, state.refRun, X, Y, '#38BDF8', 2.0, 0.95);
+  if (!sameAsRef) drawCurve(ctx, state.run, X, Y, '#F87171', 2.0, 0.95);
+
+  // 交叉时间点
+  drawCross(ctx, X, Y, state.refRun.t30, 30, '#38BDF8', true);
+  drawCross(ctx, X, Y, state.refRun.t60, 60, '#38BDF8', false);
+  if (!sameAsRef){
+    drawCross(ctx, X, Y, state.run.t30, 30, '#F87171', true);
+    drawCross(ctx, X, Y, state.run.t60, 60, '#F87171', false);
+  }
+
+  // 当前时刻
+  const cx = X(state.t);
+  ctx.strokeStyle = 'rgba(186,230,253,.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx, padT);
+  ctx.lineTo(cx, padT + plotH);
+  ctx.stroke();
+  const hs = sampleRun(state.run, state.t);
+  const hr = sampleRun(state.refRun, state.t);
+  dot(ctx, cx, Y(hr.h * 100), '#38BDF8', 2.6);
+  if (state.blockage > 0) dot(ctx, cx, Y(hs.h * 100), '#F87171', 2.6);
+
+  // 触摸读数
+  if (state.focusChart !== null && state.focusChart !== undefined){
+    drawChartFocus(ctx, w, h, padL, padR, plotW, plotH, X, Y);
+  }
+}
+
+function drawCurve(ctx, run, X, Y, color, width, alpha){
+  ctx.save();
+  ctx.beginPath();
+  for (let t = 0; t <= CONFIG.DURATION_S; t += 4){
+    const h = run.rec.h[t] * 100;
+    if (t === 0) ctx.moveTo(X(t), Y(h)); else ctx.lineTo(X(t), Y(h));
+  }
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = alpha;
+  ctx.lineWidth = width;
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 6;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCross(ctx, X, Y, t, cm, color, solid){
+  if (t <= 0 || t > CONFIG.DURATION_S) return;
+  const x = X(t), y = Y(cm);
+  dot(ctx, x, y, color, 2.8);
+  ctx.fillStyle = color;
+  ctx.font = '700 7px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText((Math.round(t / 6) / 10).toFixed(1) + '′', x, y - 5);
+}
+
+function dot(ctx, x, y, color, r){
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(8,18,38,.9)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+}
+
+function drawChartFocus(ctx, w, h, padL, padR, plotW, plotH, X, Y){
+  const tf = state.focusChart;
+  const x = X(tf);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(224,242,254,.55)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(x, 4);
+  ctx.lineTo(x, 12 + plotH);
+  ctx.stroke();
+  ctx.restore();
+
+  const hr = sampleRun(state.refRun, tf);
+  const hc = sampleRun(state.run, tf);
+  dot(ctx, x, Y(hr.h * 100), '#38BDF8', 3);
+  dot(ctx, x, Y(hc.h * 100), '#F87171', 3);
+
+  const boxW = 86, boxH = 42;
+  let bx = x + 7;
+  if (bx + boxW > w - 4) bx = x - boxW - 7;
+  const by = 4;
+  roundRectPath(ctx, bx, by, boxW, boxH, 7);
+  ctx.fillStyle = 'rgba(8,18,38,.94)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56,189,248,.30)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 7.5px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = 'rgba(186,230,253,.9)';
+  ctx.fillText('t ' + fmtClock(tf), bx + 7, by + 9);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillText('畅通 ' + fmt1(hr.h * 100) + ' cm', bx + 7, by + 21);
+  ctx.fillStyle = '#F87171';
+  ctx.fillText(Math.round(state.blockage * 100) + '%  ' + fmt1(hc.h * 100) + ' cm', bx + 7, by + 33);
+}
+
+/* ------------------------------------------------------------
+   二十、曲线触摸读数
+   ------------------------------------------------------------ */
+function bindChartPointer(){
+  const cv = UI.chartCanvas;
+  cv.style.touchAction = 'pan-y';
+  let dragging = false;
+  const toTime = function(clientX){
+    const rect = cv.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const padL = 31, padR = 9;
+    const usable = Math.max(1, rect.width - padL - padR);
+    return clamp((x - padL) / usable * CONFIG.DURATION_S, 0, CONFIG.DURATION_S);
+  };
+  cv.addEventListener('pointerdown', function(ev){
+    dragging = true;
+    state.focusChart = toTime(ev.clientX);
+    try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+    drawChart();
+  });
+  cv.addEventListener('pointermove', function(ev){
+    if (!dragging) return;
+    state.focusChart = toTime(ev.clientX);
+    drawChart();
+  });
+  const end = function(ev){
+    if (!dragging) return;
+    dragging = false;
+    try { cv.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', function(ev){
+    dragging = false;
+    state.focusChart = null;
+    drawChart();
+  });
+}
+
+/* ------------------------------------------------------------
+   二十一、传感器 30 秒反推（Sprint 3 概念演示）
+   ------------------------------------------------------------ */
+const sensor = {
+  phase: 'idle',
+  visible: false,
+  h0: 0,
+  rain: 100,
+  trueB: 0.65,
+  tSnap: 0,
+  samples: [],
+  times: [],
+  measuredRise: 0,
+  slope: 0,
+  est: null,
+  forecast: null,
+  reveal: 0,
+  timer: 0,
+  step: 0
+};
+
+function invalidateSensor(){
+  if (sensor.phase === 'sampling') return;
+  if (!sensor.visible) return;
+  sensor.visible = false;
+  sensor.phase = 'idle';
+  sensor.est = null;
+  sensor.forecast = null;
+  clearInterval(sensor.timer);
+  UI.sensorResult.hidden = true;
+  UI.sampleStage.hidden = true;
+  UI.sensorHint.hidden = true;
+  UI.sensorBtn.disabled = false;
+  UI.sensorBtnLabel.textContent = '一键模拟 30 秒传感器反推';
+  drawForecastChart();
+}
+
+function buildSampleDots(){
+  UI.sampleDots.innerHTML = '';
+  for (let i = 0; i < CONFIG.SENSOR_SAMPLES; i++){
+    const d = document.createElement('i');
+    UI.sampleDots.appendChild(d);
+  }
+}
+function updateSampleProgress(idx){
+  const count = sensor.samples.length || CONFIG.SENSOR_SAMPLES;
+  const dots = UI.sampleDots.querySelectorAll('i');
+  for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('lit', i <= idx);
+  UI.sampleFill.style.width = (idx / Math.max(1, count - 1) * 100).toFixed(1) + '%';
+  UI.sampleStatus.textContent = '采样中 · ' + Math.min(30, idx * 5) + ' / 30 s';
+  const lv = sensor.samples[Math.min(idx, sensor.samples.length - 1)];
+  UI.sampleLevel.textContent = fmt1(lv * 100) + ' cm';
+}
+
+function findDepthTime(run, target){
+  for (let i = 0; i <= run.n; i++){
+    if (run.rec.h[i] >= target) return i;
+  }
+  return -1;
+}
+
+function startSensor(){
+  if (sensor.phase === 'sampling') return;
+  state.playing = false;
+  updateTransport();
+
+  let snap = sampleRun(state.run, state.t);
+  let h0 = snap.h;
+  // 水位太浅时，先自动推进到有效水深再采样（否则排水项近似为 0，反演不可辨识）
+  if (h0 < CONFIG.CONF_MID){
+    let idx = findDepthTime(state.run, 0.20);
+    if (idx < 0) idx = findDepthTime(state.run, 0.10);
+    if (idx < 0){
+      toast('当前工况 30 分钟内水位抬升不足，无法反演');
+      return;
+    }
+    state.t = idx;
+    updateAll(true);
+    updateTransport();
+    snap = sampleRun(state.run, state.t);
+    h0 = snap.h;
+    toast('水位过浅，已推进到 ' + fmtClock(state.t) + ' 开始采样');
+  }
+  const trueB = state.blockage;
+  const rain = state.rain;
+  const count = CONFIG.SENSOR_SAMPLES;
+  const win = CONFIG.SENSOR_WINDOW_S;
+  const times = [];
+  for (let i = 0; i < count; i++) times.push(win * i / (count - 1));
+
+  const traj = sampleTrajectory(h0, rain, trueB, win, count);
+  const samples = [];
+  for (let i = 0; i < count; i++){
+    samples.push(Math.max(0, traj[i] + gauss() * CONFIG.SENSOR_NOISE_M));
+  }
+  // 最小二乘拟合涨速（m/s）
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = 0; i < count; i++){
+    const x = times[i];
+    sx += x; sy += samples[i]; sxx += x * x; sxy += x * samples[i];
+  }
+  const denom = count * sxx - sx * sx;
+  const slope = Math.abs(denom) > 1e-9 ? (count * sxy - sx * sy) / denom : 0;
+
+  sensor.h0 = h0;
+  sensor.rain = rain;
+  sensor.trueB = trueB;
+  sensor.tSnap = state.t;
+  sensor.samples = samples;
+  sensor.times = times;
+  sensor.slope = slope;
+  sensor.measuredRise = slope * win;
+  sensor.phase = 'sampling';
+  sensor.visible = true;
+  sensor.step = 0;
+  sensor.reveal = 0;
+  sensor.est = null;
+  sensor.forecast = null;
+
+  UI.sensorResult.hidden = true;
+  UI.sampleStage.hidden = false;
+  UI.sensorHint.hidden = true;
+  UI.sensorBtn.disabled = true;
+  UI.sensorBtnLabel.textContent = '采样中…';
+  buildSampleDots();
+  updateSampleProgress(0);
+
+  if (sensor.timer) clearInterval(sensor.timer);
+  sensor.timer = setInterval(function(){
+    sensor.step++;
+    if (sensor.step >= count - 1){
+      clearInterval(sensor.timer);
+      finishSensor();
+      return;
+    }
+    updateSampleProgress(sensor.step);
+  }, 240);
+}
+
+function finishSensor(){
+  sensor.phase = 'done';
+  updateSampleProgress(CONFIG.SENSOR_SAMPLES - 1);
+  UI.sampleStatus.textContent = '采样完成 · 30 / 30 s';
+  UI.sampleLevel.textContent = fmt1(sensor.samples[sensor.samples.length - 1] * 100) + ' cm';
+
+  const res = estimateBlockage(sensor.h0, sensor.rain, sensor.measuredRise);
+  sensor.est = res;
+  sensor.forecast = forecastFrom(sensor.h0, sensor.rain, res.est, CONFIG.DURATION_S, 20);
+  sensor.reveal = 0;
+
+  const estPct = Math.round(res.est * 100);
+  const realPct = Math.round(sensor.trueB * 100);
+  const conf = sensor.h0 >= CONFIG.CONF_HIGH ? 'high' : (sensor.h0 >= CONFIG.CONF_MID ? 'mid' : 'low');
+
+  UI.sensorResult.hidden = false;
+  UI.sensorBtn.disabled = false;
+  UI.sensorBtnLabel.textContent = '重新采样';
+  UI.estB.textContent = String(estPct);
+  UI.resultMeta.textContent = '真实 ' + realPct + '% · 误差 ' + Math.abs(estPct - realPct) + ' 个点';
+  UI.confTag.className = 'conf ' + conf;
+  UI.confTag.textContent = '置信度 ' + (conf === 'high' ? '高' : (conf === 'mid' ? '中' : '低'));
+  UI.measRise.textContent = (sensor.measuredRise >= 0 ? '+' : '') + fmt1(sensor.measuredRise * 1000) + ' mm';
+  UI.measRate.textContent = fmt1(sensor.measuredRise * 1000 * 2) + ' mm/min';
+
+  const lo = Math.round(res.lo * 100);
+  const hi = Math.round(res.hi * 100);
+  UI.estBand.textContent = (hi - lo > 60) ? '区间过宽' : (lo + '% ~ ' + hi + '%');
+  UI.fcEnd.textContent = fmt1(sensor.forecast.hEnd * 100) + ' cm';
+  UI.fcChip.textContent = '反推 ' + estPct + '%';
+
+  const c30 = forecastLabel(sensor.h0, sensor.forecast.t30, CONFIG.H_ORANGE, '30 cm 线');
+  const c60 = forecastLabel(sensor.h0, sensor.forecast.t60, CONFIG.H_RED, '60 cm 线');
+  UI.fc30.className = c30.cls;
+  UI.fc30.textContent = c30.text;
+  UI.fc60.className = c60.cls;
+  UI.fc60.textContent = c60.text;
+
+  if (conf === 'low'){
+    UI.sensorHint.hidden = false;
+    UI.sensorHint.textContent = '当前水位仅 ' + fmt1(sensor.h0 * 100) +
+      ' cm，涨速信号较弱；建议先在「剖面仿真」把水位推进到 15 cm 以上再采样。';
+  } else {
+    UI.sensorHint.hidden = true;
+  }
+
+  animateForecastReveal();
+}
+
+function forecastLabel(h0, tSec, threshold, name){
+  if (h0 >= threshold) return { text: '已越过 ' + name, cls: 'over' };
+  if (tSec < 0) return { text: '30 分钟内不会触及', cls: 'ok' };
+  return { text: '还剩 ' + fmtDur(tSec), cls: tSec < 120 ? 'over' : '' };
+}
+
+function animateForecastReveal(){
+  const start = performance.now();
+  function frame(ts){
+    const p = Math.min(1, (ts - start) / 900);
+    sensor.reveal = p;
+    drawForecastChart();
+    if (p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------------------------------------
+   二十二、未来 30 分钟预测小图
+   ------------------------------------------------------------ */
+function drawForecastChart(){
+  const box = canvasCtx(UI.fcCanvas);
+  if (!box.ctx) return;
+  const ctx = box.ctx, w = box.w, h = box.h;
+  ctx.clearRect(0, 0, w, h);
+
+  const fc = sensor.forecast;
+  if (!fc){
+    ctx.fillStyle = 'rgba(143,163,192,.45)';
+    ctx.font = '600 8.5px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('采样后在此显示未来 30 分钟预测曲线', w / 2, h / 2);
+    return;
+  }
+
+  const padL = 24, padR = 6, padT = 7, padB = 13;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const yMax = Math.max(80, Math.ceil(fc.hMax * 100 * 1.1 / 10) * 10);
+  const X = function(t){ return padL + clamp(t, 0, CONFIG.DURATION_S) / CONFIG.DURATION_S * plotW; };
+  const Y = function(cm){ return padT + plotH - clamp(cm, 0, yMax) / yMax * plotH; };
+
+  // 网格
+  ctx.strokeStyle = 'rgba(148,163,184,.10)';
+  ctx.lineWidth = 1;
+  for (let cm = 0; cm <= yMax; cm += 40){
+    ctx.beginPath();
+    ctx.moveTo(padL, Y(cm));
+    ctx.lineTo(w - padR, Y(cm));
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(143,163,192,.55)';
+  ctx.font = '600 6.5px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('30', padL - 3, Y(30));
+  ctx.fillText('60', padL - 3, Y(60));
+
+  // 阈值线
+  ctx.save();
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = 'rgba(245,158,11,.55)';
+  ctx.beginPath(); ctx.moveTo(padL, Y(30)); ctx.lineTo(w - padR, Y(30)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(220,38,38,.55)';
+  ctx.beginPath(); ctx.moveTo(padL, Y(60)); ctx.lineTo(w - padR, Y(60)); ctx.stroke();
+  ctx.restore();
+
+  // 曲线（按 reveal 逐步展开）
+  const tCut = CONFIG.DURATION_S * sensor.reveal;
+  let started = false;
+  ctx.beginPath();
+  for (let i = 0; i < fc.pts.length; i++){
+    const p = fc.pts[i];
+    if (p.t > tCut && sensor.reveal < 1) break;
+    if (!started){ ctx.moveTo(X(p.t), Y(p.h * 100)); started = true; }
+    else ctx.lineTo(X(p.t), Y(p.h * 100));
+  }
+  ctx.strokeStyle = '#38BDF8';
+  ctx.lineWidth = 1.8;
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(56,189,248,.8)';
+  ctx.shadowBlur = 7;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // 预测终点
+  if (sensor.reveal >= 1){
+    const last = fc.pts[fc.pts.length - 1];
+    dot(ctx, X(last.t), Y(last.h * 100), '#38BDF8', 2.6);
+  }
+  // 当前点
+  dot(ctx, X(0), Y(fc.pts[0].h * 100), '#e0f2fe', 2.4);
+  // 触线点
+  if (fc.t30 >= 0 && fc.t30 <= tCut) dot(ctx, X(fc.t30), Y(30), '#F59E0B', 2.6);
+  if (fc.t60 >= 0 && fc.t60 <= tCut) dot(ctx, X(fc.t60), Y(60), '#DC2626', 2.6);
+
+  // 横轴端点
+  ctx.fillStyle = 'rgba(143,163,192,.45)';
+  ctx.font = '600 6px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  ctx.fillText('0', padL, padT + plotH + 2);
+  ctx.textAlign = 'right';
+  ctx.fillText('30 min', w - padR, padT + plotH + 2);
+}
+
+/* ------------------------------------------------------------
+   二十三、启动
+   ------------------------------------------------------------ */
+function init(){
+  bindEvents();
+  state.run = buildRun(state.rain, state.blockage);
+  state.refRun = getRefRun(state.rain);
+  syncStaticLabels();
+  updateKeyframes();
+
+  const hash = (location.hash || '').replace('#', '');
+  setTab(hash === 'chart' || hash === 'theory' ? hash : 'sim', true);
+  updateTransport();
+  updateAll(true);
+  drawForecastChart();
+
+  // 调试 / 自动化测试接口（不参与界面逻辑）
+  window.__WF1__ = {
+    version: '1.0.0',
+    CONFIG: CONFIG,
+    state: state,
+    UI: UI,
+    buildRun: buildRun,
+    sampleRun: sampleRun,
+    forecastFrom: forecastFrom,
+    estimateBlockage: estimateBlockage,
+    riseOver: riseOver,
+    sampleTrajectory: sampleTrajectory,
+    seek: seek,
+    setTab: setTab,
+    rebuild: rebuild,
+    startSensor: startSensor,
+    sensor: sensor,
+    apply: function(rain, block){
+      if (typeof rain === 'number') state.rain = clamp(rain, CONFIG.RAIN_MIN, CONFIG.RAIN_MAX);
+      if (typeof block === 'number') state.blockage = clamp(block, 0, 1);
+      state.t = 0;
+      state.playing = false;
+      rebuild(false);
+      updateTransport();
+    },
+    setPlaying: function(v){
+      state.playing = !!v;
+      if (state.playing) invalidateSensor();
+      updateTransport();
+    },
+    ready: true
+  };
+
+  requestAnimationFrame(loop);
+}
+
+init();
+
+</script>
+</body>
+</html>
