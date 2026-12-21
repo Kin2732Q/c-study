@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <title>WF-1 · 城市下穿立交积水预警</title>
+<link rel="icon" href="data:,">
 <style>
 /* ============================================================
    1. 设计令牌 / 基础重置
@@ -455,7 +456,225 @@ h1,h2,h3,h4,p{margin:0}
 .tag{font-size:8.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 6px}
 
 /* ============================================================
-   11. Toast / 动画
+   11. 定位预警 / GNSS 电子围栏（Tab 4）
+   ============================================================ */
+.geo-alert{
+  padding:12px 13px 11px;overflow:hidden;
+  border:1px solid rgba(34,197,94,.30);
+  background:linear-gradient(150deg, rgba(17,54,43,.58), rgba(15,28,52,.94) 58%, var(--card-2));
+  transition:border-color .25s, box-shadow .25s, background .25s;
+}
+.geo-alert.level-safe{box-shadow:0 10px 26px rgba(0,0,0,.20), inset 0 0 28px rgba(34,197,94,.045)}
+.geo-alert.level-locating{
+  border-color:rgba(56,189,248,.38);
+  background:linear-gradient(150deg, rgba(15,45,76,.62), rgba(15,28,52,.94) 58%, var(--card-2));
+  box-shadow:0 10px 26px rgba(0,0,0,.20), inset 0 0 28px rgba(56,189,248,.05);
+}
+.level-locating .geo-alert-chip{color:#bae6fd;border-color:rgba(56,189,248,.42);background:rgba(56,189,248,.10)}
+.geo-alert.level-warn{
+  border-color:rgba(245,158,11,.62);
+  background:linear-gradient(150deg, rgba(84,52,8,.58), rgba(19,29,52,.94) 58%, var(--card-2));
+  box-shadow:0 10px 26px rgba(0,0,0,.22), 0 0 24px rgba(245,158,11,.16), inset 0 0 28px rgba(245,158,11,.05);
+}
+.geo-alert.level-danger{
+  border-color:var(--red);
+  background:linear-gradient(150deg, rgba(102,18,24,.72), rgba(24,20,38,.96) 58%, var(--card-2));
+  animation:geoDangerPulse 1s ease-in-out infinite;
+}
+.geo-alert.level-danger::after{background:linear-gradient(180deg, rgba(220,38,38,.18), transparent 56%)}
+.geo-alert-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.geo-alert-title{display:flex;align-items:center;gap:6px;min-width:0;font-size:15px;font-weight:800;letter-spacing:.4px;line-height:1.25}
+.geo-alert-emoji{font-size:15px;line-height:1;filter:drop-shadow(0 0 6px rgba(56,189,248,.25))}
+.ga-tags{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.ga-ban{
+  display:none;align-items:center;height:20px;padding:0 7px;border-radius:6px;
+  font-size:9px;font-weight:800;letter-spacing:.8px;color:#fff;white-space:nowrap;
+  background:linear-gradient(180deg,#EF4444,#B91C1C);
+  box-shadow:0 0 14px rgba(220,38,38,.65);
+}
+.level-danger .ga-ban{display:inline-flex;animation:geoBanBlink .9s ease-in-out infinite}
+.geo-alert-chip{
+  display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;
+  font-size:9px;font-weight:700;letter-spacing:.2px;white-space:nowrap;border:1px solid transparent;
+}
+.level-safe .geo-alert-chip{color:#86efac;border-color:rgba(34,197,94,.36);background:rgba(34,197,94,.10)}
+.level-warn .geo-alert-chip{color:#fcd34d;border-color:rgba(245,158,11,.46);background:rgba(245,158,11,.12)}
+.level-danger .geo-alert-chip{color:#fecaca;border-color:rgba(248,113,113,.6);background:rgba(220,38,38,.26)}
+.geo-alert-msg{font-size:12.5px;line-height:1.62;font-weight:600;color:#edf6ff;letter-spacing:.1px}
+.level-warn .geo-alert-msg{color:#fef3c7}
+.level-danger .geo-alert-msg{color:#fff1f2;font-weight:700}
+.geo-alert-sub{
+  display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;
+  margin-top:7px;padding-top:7px;border-top:1px dashed rgba(148,163,184,.16);
+  font-size:9px;line-height:1.4;color:#93a8c4;font-variant-numeric:tabular-nums;
+}
+.geo-radar-card{padding-bottom:11px}
+.radar-wrap{height:228px;height:clamp(224px, 62vw, 252px);background:radial-gradient(120% 90% at 50% 42%, #0e2142 0%, #081428 68%)}
+.radar-hud{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;pointer-events:none}
+.radar-pill{
+  display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;
+  font-size:8.5px;font-weight:700;letter-spacing:.2px;line-height:1;white-space:nowrap;
+  color:#cfeaff;background:rgba(8,18,38,.78);border:1px solid rgba(56,189,248,.28);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+}
+.radar-pill.sim{color:#fde68a;border-color:rgba(245,158,11,.34)}
+.radar-pill.gps{color:#bae6fd;border-color:rgba(56,189,248,.42)}
+.radar-legend{position:absolute;left:9px;right:9px;bottom:7px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:8px;color:#9db2ce;letter-spacing:.1px;pointer-events:none}
+.radar-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.radar-legend b{font-weight:inherit}
+.radar-legend .lg-car{width:7px;height:7px;border-radius:50%;background:#e0f2fe;box-shadow:0 0 0 2px rgba(56,189,248,.45)}
+.radar-legend .lg-fence{width:13px;height:0;border-top:2px dashed #F59E0B}
+.radar-legend .lg-dist{width:13px;height:0;border-top:2px dashed #38BDF8}
+.radar-legend .lg-flood{width:6px;height:6px;display:inline-block;background:rgba(245,158,11,.25);border:1px solid rgba(245,158,11,.85);transform:rotate(45deg);border-radius:1px}
+.geo-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:6px;margin-top:9px}
+.geo-target{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:7px 8px;
+  border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.024);text-align:left;
+  transition:background .18s,border-color .18s,box-shadow .18s,transform .12s;
+}
+.geo-target b{display:flex;align-items:center;gap:4px;max-width:100%;font-size:9.5px;font-weight:800;color:#b9cce4;line-height:1.25;white-space:nowrap}
+.geo-target span{display:block;max-width:100%;font-size:8px;line-height:1.3;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.geo-target .tg-dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:var(--dim);display:inline-block}
+.geo-target .tg-dot.flood{background:var(--orange);box-shadow:0 0 6px rgba(245,158,11,.6)}
+.geo-target.on{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.115);box-shadow:inset 0 0 0 1px rgba(56,189,248,.08)}
+.geo-target.on b{color:#e0f2fe}
+.geo-target.on .tg-dot{background:var(--cyan);box-shadow:0 0 7px rgba(56,189,248,.8)}
+.geo-target:active{transform:scale(.98)}
+.geo-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:11px}
+.geo-kpi{
+  position:relative;min-width:0;padding:10px 8px 9px;border-radius:15px;overflow:hidden;
+  background:linear-gradient(160deg,#183865 0%,#11284d 48%,#0d1c39 100%);
+  border:1px solid rgba(56,189,248,.24);
+  box-shadow:0 10px 24px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.07);
+}
+.geo-kpi::before{content:"";position:absolute;left:11px;right:11px;top:0;height:2px;border-radius:0 0 3px 3px;background:var(--cyan);box-shadow:0 0 10px rgba(56,189,248,.7);opacity:.85}
+.geo-kpi.kpi-eta::before{background:linear-gradient(90deg,#38BDF8,#F59E0B)}
+.geo-kpi.kpi-depth::before{background:linear-gradient(90deg,#38BDF8,#DC2626)}
+.gk-label{font-size:8.5px;line-height:1.25;color:#a2b8d5;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gk-label em{font-style:normal;color:#8098b8}
+.gk-value{
+  display:flex;align-items:baseline;gap:2px;min-width:0;margin-top:5px;white-space:nowrap;
+  font-size:clamp(20px, 6.4vw, 27px);line-height:1.08;font-weight:800;letter-spacing:-.9px;
+  font-variant-numeric:tabular-nums;color:#f4fbff;text-shadow:0 0 20px rgba(56,189,248,.30);
+}
+.gk-value.small{font-size:clamp(15px, 4.8vw, 19px);letter-spacing:-.3px}
+.gk-unit{margin-left:2px;font-size:10px;font-weight:700;letter-spacing:0;color:#92b6d8;text-shadow:none}
+.gk-value.tone-orange{color:#fcd34d;text-shadow:0 0 18px rgba(245,158,11,.38)}
+.gk-value.tone-red{color:#fca5a5;text-shadow:0 0 18px rgba(220,38,38,.45)}
+.gk-sub{margin-top:5px;font-size:8.5px;line-height:1.35;color:#8198b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.geo-occlusion{
+  display:flex;align-items:flex-start;gap:9px;margin:0 0 11px;padding:10px 11px;border-radius:14px;
+  background:linear-gradient(135deg, rgba(72,47,8,.82), rgba(18,28,50,.95));
+  border:1px solid rgba(245,158,11,.55);
+  box-shadow:0 0 22px rgba(245,158,11,.14);
+}
+.geo-occlusion[hidden]{display:none}
+.occ-icon{flex:0 0 auto;width:27px;height:27px;border-radius:9px;display:grid;place-items:center;font-size:13px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#fcd34d}
+.geo-occlusion p{font-size:10px;line-height:1.58;color:#ead9b6}
+.geo-occlusion p b{color:#fde68a;font-weight:800}
+.geo-control .card-head{margin-bottom:8px}
+.geo-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:13px;background:#0b1730;border:1px solid var(--line-2)}
+.geo-mode-btn{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:10px;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.2px;transition:color .18s,background .18s,box-shadow .18s,transform .12s}
+.geo-mode-btn .ico{width:15px;height:15px}
+.geo-mode-btn.on{color:#e0f2fe;background:linear-gradient(180deg,rgba(56,189,248,.22),rgba(14,165,233,.09));box-shadow:inset 0 0 0 1px rgba(56,189,248,.32),0 0 16px rgba(56,189,248,.10)}
+.geo-mode-btn:active{transform:scale(.985)}
+.geo-loc{
+  display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;margin-top:9px;padding:7px 9px;border-radius:10px;
+  background:rgba(6,14,30,.52);border:1px solid var(--line);font-size:9px;line-height:1.35;color:var(--muted);
+}
+.geo-loc .loc-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.geo-loc.is-sim .loc-dot{background:var(--orange);box-shadow:0 0 8px rgba(245,158,11,.9)}
+.geo-loc.is-gps .loc-dot{background:var(--green);box-shadow:0 0 8px rgba(34,197,94,.9);animation:softPulse 1.6s infinite}
+.geo-loc.is-locating .loc-dot{background:var(--cyan);animation:softPulse .9s infinite}
+.geo-loc-text{flex:1 1 120px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#bdd1e8}
+.geo-loc code{flex:0 1 auto;min-width:0;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:8.5px;color:#8faed0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.geo-gps-panel{margin-top:10px}
+.gps-head{display:flex;align-items:center;gap:7px;min-width:0}
+.gps-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--cyan);animation:softPulse .9s infinite}
+.gps-head b{flex:1;min-width:0;font-size:11px;font-weight:700;color:#dbeafe;line-height:1.35}
+.gps-head.is-ok .gps-dot{background:var(--green);animation:none;box-shadow:0 0 8px rgba(34,197,94,.8)}
+.gps-head.is-err .gps-dot{background:var(--orange);animation:none}
+.mini-btn{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:29px;padding:0 10px;
+  border-radius:9px;border:1px solid rgba(56,189,248,.32);background:rgba(56,189,248,.09);
+  color:#bae6fd;font-size:9.5px;font-weight:700;white-space:nowrap;transition:transform .12s,background .18s;
+}
+.mini-btn:active{transform:scale(.97);background:rgba(56,189,248,.16)}
+.mini-btn:disabled{opacity:.45}
+.gps-desc{margin-top:6px;font-size:9.5px;line-height:1.55;color:var(--muted)}
+.gps-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.gps-metrics div{min-width:0;padding:6px 7px;border-radius:9px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+.gps-metrics span{display:block;font-size:8.5px;color:var(--dim);white-space:nowrap}
+.gps-metrics b{display:block;margin-top:2px;font-size:11px;font-weight:700;color:#dbeafe;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.geo-fallback-note{
+  display:flex;align-items:flex-start;gap:6px;margin-top:9px;padding:7px 9px;border-radius:10px;
+  background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.26);font-size:9.5px;line-height:1.5;color:#fcd34d;
+}
+.geo-fallback-note span:first-child{flex:0 0 auto;font-weight:800}
+.geo-sim-panel .control-block{margin-top:10px}
+.geo-range-scale{display:flex;justify-content:space-between;gap:6px;margin-top:-2px;padding:0 2px;font-size:8.5px;color:var(--dim);white-space:nowrap}
+.geo-inline-actions{display:flex;align-items:stretch;gap:7px;margin-top:9px}
+.geo-approach{flex:1}
+.geo-reset{flex:0 0 auto;width:42px;padding:0}
+.geo-ref-tag{
+  display:inline-flex;align-items:center;margin-left:5px;padding:2px 6px;border-radius:999px;
+  font-size:8px;font-weight:700;letter-spacing:.1px;vertical-align:1px;
+  color:#a5f3fc;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.25);
+}
+.geo-ref-tag.gps{color:#86efac;background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.28)}
+.geo-ref-tag.fallback{color:#fcd34d;background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.28)}
+.geo-dual .dual-lead{font-size:9.5px;line-height:1.55;color:var(--muted);margin-bottom:9px}
+.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.risk-cell{position:relative;min-width:0;padding:8px 9px 8px 11px;border-radius:11px;background:rgba(255,255,255,.026);border:1px solid var(--line);overflow:hidden;transition:border-color .2s,background .2s}
+.risk-cell::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px}
+.risk-cell.orange::before{background:var(--orange);box-shadow:0 0 9px rgba(245,158,11,.75)}
+.risk-cell.red::before{background:var(--red);box-shadow:0 0 9px rgba(220,38,38,.8)}
+.risk-cell>span{display:block;font-size:8.5px;color:var(--muted);line-height:1.3;white-space:nowrap}
+.risk-cell b{display:block;margin-top:3px;font-size:14px;line-height:1.3;font-weight:800;letter-spacing:.1px;color:#e8f0fb;font-variant-numeric:tabular-nums;white-space:nowrap}
+.risk-cell em{display:block;margin-top:3px;font-style:normal;font-size:8.5px;line-height:1.35;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.risk-cell em.over{color:#fca5a5}
+.risk-cell.orange em.over{color:#fcd34d}
+.risk-cell em.ok{color:#86efac}
+.risk-cell em.dim{color:var(--dim)}
+.risk-cell.is-over{border-color:rgba(245,158,11,.42);background:rgba(245,158,11,.065)}
+.risk-cell.red.is-over{border-color:rgba(220,38,38,.5);background:rgba(220,38,38,.085);box-shadow:0 0 16px rgba(220,38,38,.10)}
+.dual-bars{margin-top:10px;padding:2px 0;border-radius:11px;background:rgba(6,14,30,.46);border:1px solid var(--line)}
+.tl-row{position:relative;height:44px;margin:0 4px}
+.tl-row+.tl-row{border-top:1px dashed rgba(148,163,184,.10)}
+.tl-track{position:absolute;left:16px;right:16px;top:50%;height:4px;margin-top:-2px;border-radius:999px;background:linear-gradient(90deg,rgba(56,189,248,.24),rgba(148,163,184,.15))}
+.tl-mark{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #071226;z-index:2;transition:left .12s linear}
+.tl-mark.eta{background:#38BDF8;box-shadow:0 0 9px rgba(56,189,248,.8)}
+.tl-mark.risk.orange{background:#F59E0B;box-shadow:0 0 8px rgba(245,158,11,.7)}
+.tl-mark.risk.red{background:#DC2626;box-shadow:0 0 8px rgba(220,38,38,.8)}
+.tl-mark em{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;font-size:7.5px;font-weight:800;line-height:1;letter-spacing:.2px;white-space:nowrap}
+.tl-mark.eta em{bottom:13px;color:#7dd3fc}
+.tl-mark.risk em{top:13px;color:#fcd34d}
+.tl-mark.risk.red em{color:#fca5a5}
+.tl-mark.risk.is-over em{text-decoration:underline}
+.tl-mark[hidden]{display:none}
+.tl-row.is-off .tl-mark.eta{display:none}
+.tl-row.is-off .tl-track{opacity:.4}
+.geo-link-row{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:10px}
+.geo-link-row b{display:block;font-size:10.5px;font-weight:700;color:#d8e7f9}
+.geo-link-row span{display:block;margin-top:2px;font-size:9px;line-height:1.45;color:var(--dim);font-variant-numeric:tabular-nums}
+.geo-jumps{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:9px}
+.jump-label{flex:0 0 auto;font-size:8.5px;color:var(--dim);letter-spacing:.2px}
+.jump-btn{
+  display:inline-flex;align-items:center;justify-content:center;min-height:29px;padding:0 9px;border-radius:999px;
+  font-size:9.5px;font-weight:700;white-space:nowrap;color:#bae6fd;
+  border:1px solid rgba(56,189,248,.28);background:rgba(56,189,248,.07);transition:transform .12s,background .18s;
+}
+.jump-btn.danger{color:#fecaca;border-color:rgba(220,38,38,.36);background:rgba(220,38,38,.08)}
+.jump-btn:active{transform:scale(.97);background:rgba(56,189,248,.15)}
+.jump-btn.danger:active{background:rgba(220,38,38,.16)}
+@keyframes geoDangerPulse{
+  0%,100%{box-shadow:0 0 0 1px rgba(220,38,38,.35),0 0 16px rgba(220,38,38,.28),inset 0 0 24px rgba(220,38,38,.10)}
+  50%{box-shadow:0 0 0 4px rgba(248,113,113,.30),0 0 34px rgba(220,38,38,.65),inset 0 0 34px rgba(220,38,38,.20)}
+}
+@keyframes geoBanBlink{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* ============================================================
+   12. Toast / 动画
    ============================================================ */
 .toast{
   position:absolute;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));
@@ -473,7 +692,7 @@ h1,h2,h3,h4,p{margin:0}
 @keyframes ctaPulse{0%,100%{box-shadow:0 8px 22px rgba(56,189,248,.28)}50%{box-shadow:0 8px 30px rgba(56,189,248,.55)}}
 
 /* ============================================================
-   12. 响应式 / 无障碍
+   13. 响应式 / 无障碍
    ============================================================ */
 @media (max-width:520px), (max-height:540px){
   .stage{padding:0}
@@ -490,6 +709,7 @@ h1,h2,h3,h4,p{margin:0}
   .badge{font-size:9.5px;padding:0 7px}
   .kpi-value{font-size:46px}
   .cd-value{font-size:13px}
+  .gk-label{font-size:8px}
   .card{padding:11px}
   .main{padding:9px 9px 14px}
 }
@@ -508,6 +728,10 @@ h1,h2,h3,h4,p{margin:0}
   <symbol id="i-profile" viewBox="0 0 24 24"><path d="M3 5v6.2a9 9 0 0 0 18 0V5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 15.4c3.2 0 3.2 1.8 6.4 1.8s3.2-1.8 6.4-1.8 3.2 1.8 5.2 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".65"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.5 15.5l3.4-4.4 3 2.1 4.1-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-sensor" viewBox="0 0 24 24"><circle cx="12" cy="13" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3.2M12 20.3v1.2M3.7 13H7M17 13h3.3M6.1 7.1l2.2 2.2M15.7 16.7l2.2 2.2M17.9 7.1l-2.2 2.2M8.3 16.7l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2.6"/><path d="M12 2.3v2.4M12 19.3v2.4M2.3 12h2.4M19.3 12h2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-sat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.6 7.6a6.2 6.2 0 0 0 0 8.8M16.4 16.4a6.2 6.2 0 0 0 0-8.8M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M4.2 14.2l1.5-4.3A2.2 2.2 0 0 1 7.8 8.4h8.4a2.2 2.2 0 0 1 2.1 1.5l1.5 4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.4 14.2h17.2v3.2a1 1 0 0 1-1 1H4.4a1 1 0 0 1-1-1v-3.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="7.6" cy="18.5" r="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.4" cy="18.5" r="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M4 11.2L20 4l-6.6 16-2.7-6.7L4 11.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2s6 6.6 6 10.5a6 6 0 0 1-12 0C6 9.8 12 3.2 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-drain" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12h8M12 8v8M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".8"/></symbol>
 </svg>
@@ -783,6 +1007,179 @@ h1,h2,h3,h4,p{margin:0}
           </div>
         </article>
       </section>
+
+      <!-- ================= Tab 4 定位预警（GNSS 电子围栏） ================= -->
+      <section class="panel" data-panel="geo">
+        <article class="card geo-alert level-safe" id="geoAlertCard">
+          <div class="geo-alert-head">
+            <div class="geo-alert-title">
+              <span class="geo-alert-emoji" id="geoAlertEmoji">🟢</span>
+              <span id="geoAlertTitle" aria-live="polite">安全通行</span>
+            </div>
+            <div class="ga-tags">
+              <span class="ga-ban" id="geoBanTag">禁止驶入</span>
+              <span class="geo-alert-chip" id="geoAlertChip">围栏外</span>
+            </div>
+          </div>
+          <p class="geo-alert-msg" id="geoAlertMsg">尚未进入 500 m 电子围栏，暂不触发拦截。</p>
+          <div class="geo-alert-sub">
+            <span id="geoAlertFoot">距桥洞 800 m · 到达时预计水深 — cm</span>
+            <span id="geoAlertCompare">T₃₀ — · T₆₀ —</span>
+          </div>
+        </article>
+
+        <article class="card geo-radar-card">
+          <div class="card-head">
+            <span class="card-title">GNSS 电子围栏雷达</span>
+            <span class="chip accent" id="geoRadarChip">模拟行驶 · 500 m 围栏</span>
+          </div>
+          <div class="canvas-wrap radar-wrap">
+            <canvas id="geoRadarCanvas" aria-label="GNSS 电子围栏雷达：下穿立交目标点、500 米电子围栏、车辆位置、行驶方向与距离线"></canvas>
+            <div class="radar-hud">
+              <span class="radar-pill sim" id="geoRadarMode">SIM · 模拟车辆</span>
+              <span class="radar-pill" id="geoRadarRange">量程 0.65 km</span>
+            </div>
+            <div class="radar-legend">
+              <span><i class="lg-car"></i>车辆</span>
+              <span><i class="lg-fence"></i><b id="geoLegendFence">500 m 围栏</b></span>
+              <span><i class="lg-dist"></i>距离线</span>
+              <span><i class="lg-flood"></i>附近易涝点</span>
+            </div>
+          </div>
+          <div class="geo-targets" id="geoTargets" role="group" aria-label="切换预警目标点"></div>
+        </article>
+
+        <div class="geo-kpis">
+          <article class="geo-kpi kpi-dist">
+            <div class="gk-label">距桥洞距离 <em id="geoDistLabelUnit">(m)</em></div>
+            <div class="gk-value" id="geoDistValueWrap"><span id="geoDistVal">800</span><span class="gk-unit" id="geoDistUnit">m</span></div>
+            <div class="gk-sub" id="geoDistSub">围栏外 +300 m</div>
+          </article>
+          <article class="geo-kpi kpi-eta">
+            <div class="gk-label">预计到达 (ETA)</div>
+            <div class="gk-value" id="geoEtaValueWrap"><span id="geoEtaVal">01:36</span></div>
+            <div class="gk-sub" id="geoEtaSub">按参考车速 30 km/h</div>
+          </article>
+          <article class="geo-kpi kpi-depth">
+            <div class="gk-label">到达时预计水深 (cm)</div>
+            <div class="gk-value" id="geoDepthValueWrap"><span id="geoDepthVal">—</span><span class="gk-unit">cm</span></div>
+            <div class="gk-sub" id="geoDepthSub">等待当前水深</div>
+          </article>
+        </div>
+
+        <div class="geo-occlusion" id="geoOcclusion" hidden>
+          <span class="occ-icon" aria-hidden="true">📡</span>
+          <p><b>进入桥体遮挡区：</b>定位仅作参考，水深与预警以物理模型 + 桥底液位探头为准。</p>
+        </div>
+
+        <article class="card geo-control">
+          <div class="card-head">
+            <span class="card-title">定位与模拟行驶</span>
+            <span class="chip" id="geoModeChip">模拟行驶</span>
+          </div>
+          <div class="geo-mode-switch" id="geoModeSwitch" role="group" aria-label="定位模式切换">
+            <button type="button" class="geo-mode-btn" data-geo-mode="gps" aria-pressed="false">
+              <svg class="ico" aria-hidden="true"><use href="#i-sat"/></svg><span>卫星定位</span>
+            </button>
+            <button type="button" class="geo-mode-btn on" data-geo-mode="sim" aria-pressed="true">
+              <svg class="ico" aria-hidden="true"><use href="#i-car"/></svg><span>模拟行驶</span>
+            </button>
+          </div>
+          <div class="geo-loc is-sim" id="geoLocLine">
+            <i class="loc-dot"></i>
+            <span class="geo-loc-text" id="geoLocText">模拟行驶 · 室内零硬件演示</span>
+            <code id="geoCoordText">—</code>
+          </div>
+
+          <div class="geo-gps-panel" id="geoGpsPanel" hidden>
+            <div class="gps-head" id="geoGpsHead">
+              <i class="gps-dot"></i>
+              <b id="geoGpsTitle">正在请求卫星定位…</b>
+              <button type="button" class="mini-btn" id="geoRetryBtn">重新定位</button>
+            </div>
+            <p class="gps-desc" id="geoGpsDesc">请在浏览器弹窗中允许位置权限；坐标仅在本机参与计算，不会上传。定位失败会自动切回模拟行驶模式。</p>
+            <div class="gps-metrics">
+              <div><span>定位精度</span><b id="geoGpsAcc">—</b></div>
+              <div><span>实测车速</span><b id="geoGpsSpeed">—</b></div>
+              <div><span>定位更新</span><b id="geoGpsAge">—</b></div>
+            </div>
+          </div>
+
+          <div class="geo-sim-panel" id="geoSimPanel">
+            <div class="geo-fallback-note" id="geoFallbackNote" hidden>
+              <span aria-hidden="true">⚠</span><span id="geoFallbackText"></span>
+            </div>
+            <div class="control-block">
+              <div class="row-head">
+                <span class="row-label">距桥洞距离</span>
+                <span class="row-value"><b id="geoDistSliderVal">800</b><span class="u">m</span></span>
+              </div>
+              <input id="geoDistRange" class="range" type="range" min="0" max="1500" step="1" value="800" aria-label="距桥洞距离（米）">
+              <div class="geo-range-scale"><span>0 m · 桥洞中心</span><span id="geoFenceTick">500 m 围栏</span><span id="geoDistTickMax">1500 m</span></div>
+              <div class="geo-inline-actions">
+                <button id="geoApproachBtn" class="btn primary geo-approach" type="button">
+                  <svg class="ico" aria-hidden="true"><use id="geoApproachIcon" href="#i-nav"/></svg>
+                  <span id="geoApproachLabel">模拟驶近</span>
+                </button>
+                <button id="geoResetDistBtn" class="btn ghost geo-reset" type="button" aria-label="重置模拟距离" title="重置到初始距离">
+                  <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="row-head">
+              <span class="row-label">参考车速</span>
+              <span class="row-value"><b id="geoRefSpeedVal">30</b><span class="u">km/h</span><span class="geo-ref-tag" id="geoRefSpeedTag">模拟</span></span>
+            </div>
+            <input id="geoRefRange" class="range" type="range" min="10" max="80" step="1" value="30" aria-label="参考车速（km/h）">
+            <div class="geo-range-scale"><span>10 km/h</span><span>30</span><span>55</span><span>80 km/h</span></div>
+            <p class="note" id="geoControlNote">模拟模式按参考车速计算 ETA；「模拟驶近」为演示加速动画，不改变参考车速。</p>
+          </div>
+        </article>
+
+        <article class="card geo-dual">
+          <div class="card-head">
+            <span class="card-title">双时间轴耦合</span>
+            <span class="chip" id="geoDualChip">65% 淤堵 · 100 mm/h</span>
+          </div>
+          <p class="dual-lead">ETA = 距桥洞距离 ÷ 当前车速；T₃₀ / T₆₀ 复用 WF-1 水量平衡模型，读取当前淤堵率与雨强，从当前模拟时刻起算剩余时间。</p>
+          <div class="risk-grid">
+            <div class="risk-cell orange" id="risk30Cell">
+              <span>T₃₀ · 距 30 cm 熄火线</span>
+              <b id="geoT30Val">6 分 30 秒</b>
+              <em id="geoT30Rel">ETA 领先 —</em>
+            </div>
+            <div class="risk-cell red" id="risk60Cell">
+              <span>T₆₀ · 距 60 cm 禁行线</span>
+              <b id="geoT60Val">20 分 17 秒</b>
+              <em id="geoT60Rel">ETA 领先 —</em>
+            </div>
+          </div>
+          <div class="dual-bars" aria-hidden="true">
+            <div class="tl-row" id="tlRow30">
+              <div class="tl-track"><i class="tl-mark eta" id="tlEta30"><em>ETA</em></i><i class="tl-mark risk orange" id="tlRisk30"><em>T₃₀</em></i></div>
+            </div>
+            <div class="tl-row" id="tlRow60">
+              <div class="tl-track"><i class="tl-mark eta" id="tlEta60"><em>ETA</em></i><i class="tl-mark risk red" id="tlRisk60"><em>T₆₀</em></i></div>
+            </div>
+          </div>
+          <div class="geo-link-row">
+            <div>
+              <b>联动当前工况</b>
+              <span id="geoLinkMeta">模拟时刻 00:00 · 当前水深 0.0 cm · 65% · 100 mm/h</span>
+            </div>
+            <button type="button" class="mini-btn" id="geoGoSimBtn">调整工况</button>
+          </div>
+          <div class="geo-jumps">
+            <span class="jump-label">演示联动</span>
+            <button type="button" class="jump-btn" id="geoJump30">越过熄火线</button>
+            <button type="button" class="jump-btn danger" id="geoJump60">越过禁行线</button>
+          </div>
+          <p class="note">演示联动会推进「剖面仿真」的降雨时钟，并在模拟模式下把车辆带入围栏内，便于室内直接查看 🟠 / 🔴 预警；不改变任何物理参数或 GPS 位置。</p>
+        </article>
+      </section>
     </main>
 
     <nav class="tabbar" role="tablist" aria-label="功能切换">
@@ -794,6 +1191,9 @@ h1,h2,h3,h4,p{margin:0}
       </button>
       <button class="tab" type="button" data-tab="theory" role="tab" aria-selected="false">
         <svg class="ico" aria-hidden="true"><use href="#i-sensor"/></svg><span>反演原理</span>
+      </button>
+      <button class="tab" type="button" data-tab="geo" role="tab" aria-selected="false" title="定位预警（GNSS 电子围栏）" aria-label="定位预警（GNSS 电子围栏）">
+        <svg class="ico" aria-hidden="true"><use href="#i-locate"/></svg><span>定位预警</span>
       </button>
     </nav>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -855,7 +1255,54 @@ const CONFIG = {
   /* --- 显示 --- */
   DPR_MAX: 2,
   CONF_HIGH: 0.25,        // ≥25 cm 置信度高
-  CONF_MID: 0.12          // 12~25 cm 置信度中，低于 12 cm 为低
+  CONF_MID: 0.12,         // 12~25 cm 置信度中，低于 12 cm 为低
+
+  /* --- 定位预警 / GNSS 电子围栏（Tab 4；坐标为 WGS-84 演示测试点，改这里即可换测试点） --- */
+  GEO_TARGETS: [
+    {
+      id: 'underpass-main',
+      label: '主测试点',
+      name: '中关村南大街下穿立交',
+      lat: 39.958600,      // 主测试点纬度（1 个测试下穿立交目标点）
+      lng: 116.321500,     // 主测试点经度
+      kind: 'underpass'
+    },
+    {
+      id: 'flood-near-a',
+      label: '易涝点 A',
+      name: '魏公村路低洼段',
+      lat: 39.954200,      // 附近模拟易涝点 A 纬度（可选，可直接删掉本项）
+      lng: 116.323100,     // 附近模拟易涝点 A 经度
+      kind: 'flood'
+    },
+    {
+      id: 'flood-near-b',
+      label: '易涝点 B',
+      name: '紫竹院路下穿通道',
+      lat: 39.956200,      // 附近模拟易涝点 B 纬度（可选，可直接删掉本项）
+      lng: 116.315800,     // 附近模拟易涝点 B 经度
+      kind: 'flood'
+    }
+  ],
+  GEO_TARGET_DEFAULT_INDEX: 0,       // 默认预警目标索引（0 = 主测试点）
+  GEO_FENCE_RADIUS_M: 500,           // 电子围栏半径（默认 500 m）
+  GEO_SPEED_DEFAULT_KMH: 30,         // 参考车速默认 30 km/h
+  GEO_SPEED_MIN_KMH: 10,             // 参考车速滑块下限 10 km/h
+  GEO_SPEED_MAX_KMH: 80,             // 参考车速滑块上限 80 km/h
+  GEO_SPEED_STEP_KMH: 1,             // 参考车速滑块步长
+  GEO_SIM_DISTANCE_DEFAULT_M: 800,   // 模拟模式初始距桥洞距离（m）
+  GEO_SIM_DISTANCE_MIN_M: 0,         // 模拟距离滑块下限（m）
+  GEO_SIM_DISTANCE_MAX_M: 1500,      // 模拟距离滑块上限（m）
+  GEO_SIM_DISTANCE_STEP_M: 1,        // 模拟距离滑块步长（m；1 m 连续可调）
+  GEO_SIM_APPROACH_S: 12,            // 点击「模拟驶近」的演示动画时长（秒；只加速演示，不改变参考车速）
+  GEO_SIM_BEARING_DEG: 42,           // 模拟来车行驶方向（°，从车辆指向桥洞；0=正北，顺时针）
+  GEO_OCCLUSION_M: 30,               // 桥体遮挡区半径（m）：距桥洞小于该值时提示「定位仅作参考」
+  GEO_GPS_SPEED_MIN_KMH: 1.0,        // GPS 实测车速低于该值时视为静止/不可用，回退到参考车速
+  GEO_LOCATE_TIMEOUT_MS: 10000,      // 卫星定位最长等待时间（ms），超时自动回退到模拟行驶
+  GEO_MODEL_HORIZON_S: 1800,         // 到达时预计水深最多向后推演 30 分钟（复用 WF-1 水量平衡）
+  GEO_RADAR_ZOOM_PAD: 1.08,          // 雷达自动量程 = max(距桥洞距离 × 该系数, 围栏半径 × 最小量程系数)
+  GEO_RADAR_FENCE_MIN_FRAC: 1.3,     // 雷达最小量程为围栏半径的 1.3 倍，保证围栏完整可见
+  GEO_RADAR_MAX_RANGE_M: 2200        // 雷达最大量程（m）；真实定位更远时车辆贴外圈显示，读数仍为真实距离
 };
 
 /* ------------------------------------------------------------
@@ -1217,7 +1664,9 @@ function countdownInfo(hNow, crossT, threshold){
    十一、Tab 路由
    ------------------------------------------------------------ */
 function setTab(name, silent){
-  if (name !== 'sim' && name !== 'chart' && name !== 'theory') name = 'sim';
+  const prevTab = state.tab;
+  if (name !== 'sim' && name !== 'chart' && name !== 'theory' && name !== 'geo') name = 'sim';
+  if (prevTab === 'geo' && name !== 'geo' && typeof geoPauseApproach === 'function') geoPauseApproach();
   state.tab = name;
   const panels = document.querySelectorAll('.panel');
   for (let i = 0; i < panels.length; i++){
@@ -1236,6 +1685,10 @@ function setTab(name, silent){
   }
   if (name === 'chart') drawChart();
   if (name === 'theory') drawForecastChart();
+  if (name === 'geo'){
+    updateGeo(true);
+    drawGeoRadar(performance.now());
+  }
   updateAll(true);
 }
 
@@ -1338,6 +1791,7 @@ function updateAll(force){
 
   updateLedger(s);
   updateTransport();
+  if (state.tab === 'geo') updateGeo(true);
 }
 
 function updateLedger(s){
@@ -1501,6 +1955,7 @@ function bindEvents(){
   });
 
   bindChartPointer();
+  bindGeoEvents();
 }
 
 /* ------------------------------------------------------------
@@ -1531,6 +1986,16 @@ function loop(ts){
       drawChart();
       state.lastChart = ts;
     }
+  } else if (state.tab === 'geo'){
+    if (geo.mode === 'sim' && geo.approach.active){
+      const stillApproaching = geoStepApproach(ts);
+      if (stillApproaching) updateGeo(false);
+    }
+    if (geo.mode === 'gps' && ts - geo.lastGpsUiAt > 250){
+      geo.lastGpsUiAt = ts;
+      updateGeo(true);
+    }
+    drawGeoRadar(ts);
   }
   requestAnimationFrame(loop);
 }
@@ -2367,7 +2832,1225 @@ function drawForecastChart(){
 }
 
 /* ------------------------------------------------------------
-   二十三、启动
+   二十三、定位预警（GNSS 电子围栏 / 模拟行驶）
+   ------------------------------------------------------------ */
+const GEOUI = {
+  alertCard: $('geoAlertCard'), alertEmoji: $('geoAlertEmoji'), alertTitle: $('geoAlertTitle'),
+  banTag: $('geoBanTag'), alertChip: $('geoAlertChip'), alertMsg: $('geoAlertMsg'),
+  alertFoot: $('geoAlertFoot'), alertCompare: $('geoAlertCompare'),
+  radarChip: $('geoRadarChip'), radarCanvas: $('geoRadarCanvas'),
+  radarMode: $('geoRadarMode'), radarRange: $('geoRadarRange'), legendFence: $('geoLegendFence'), targets: $('geoTargets'),
+  distValueWrap: $('geoDistValueWrap'), distVal: $('geoDistVal'), distLabelUnit: $('geoDistLabelUnit'), distUnit: $('geoDistUnit'), distSub: $('geoDistSub'),
+  etaValueWrap: $('geoEtaValueWrap'), etaVal: $('geoEtaVal'), etaSub: $('geoEtaSub'),
+  depthValueWrap: $('geoDepthValueWrap'), depthVal: $('geoDepthVal'), depthSub: $('geoDepthSub'),
+  occlusion: $('geoOcclusion'),
+  modeChip: $('geoModeChip'), modeSwitch: $('geoModeSwitch'), locLine: $('geoLocLine'), locText: $('geoLocText'), coordText: $('geoCoordText'),
+  gpsPanel: $('geoGpsPanel'), gpsHead: $('geoGpsHead'), gpsTitle: $('geoGpsTitle'), gpsDesc: $('geoGpsDesc'),
+  gpsAcc: $('geoGpsAcc'), gpsSpeed: $('geoGpsSpeed'), gpsAge: $('geoGpsAge'), retryBtn: $('geoRetryBtn'),
+  simPanel: $('geoSimPanel'), fallbackNote: $('geoFallbackNote'), fallbackText: $('geoFallbackText'),
+  distRange: $('geoDistRange'), distSliderVal: $('geoDistSliderVal'),
+  fenceTick: $('geoFenceTick'), distTickMax: $('geoDistTickMax'),
+  approachBtn: $('geoApproachBtn'), approachIcon: $('geoApproachIcon'), approachLabel: $('geoApproachLabel'), resetDistBtn: $('geoResetDistBtn'),
+  refRange: $('geoRefRange'), refSpeedVal: $('geoRefSpeedVal'), refSpeedTag: $('geoRefSpeedTag'), controlNote: $('geoControlNote'),
+  dualChip: $('geoDualChip'), risk30Cell: $('risk30Cell'), risk60Cell: $('risk60Cell'),
+  t30Val: $('geoT30Val'), t60Val: $('geoT60Val'), t30Rel: $('geoT30Rel'), t60Rel: $('geoT60Rel'),
+  tlRow30: $('tlRow30'), tlRow60: $('tlRow60'), tlEta30: $('tlEta30'), tlRisk30: $('tlRisk30'), tlEta60: $('tlEta60'), tlRisk60: $('tlRisk60'),
+  linkMeta: $('geoLinkMeta'), goSimBtn: $('geoGoSimBtn'), jump30: $('geoJump30'), jump60: $('geoJump60')
+};
+
+const GEO_R_EARTH = 6371000;
+const GEO_DEG = Math.PI / 180;
+const GEO_FONT = '-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+
+const geo = {
+  mode: 'sim',
+  targetIndex: 0,
+  simDistance: 800,
+  speedKmh: 30,
+  approach: { active: false, speed: 0, lastTs: 0 },
+  gps: { watchId: null, reqSeq: 0, status: 'idle', fix: null, error: '', lastError: '', watchdog: 0 },
+  pending: false,
+  lastUiAt: 0,
+  lastGpsUiAt: 0,
+  distance: 0,
+  bearing: 42,
+  gpsSpeedKmh: null,
+  speedSource: 'refSim',
+  speedUsedKmh: 30,
+  etaSec: 0,
+  hNow: 0,
+  arrivalH: 0,
+  modelCapped: false,
+  inside: false,
+  occluded: false,
+  t30Rem: Infinity,
+  t60Rem: Infinity,
+  potentialLevel: 'safe',
+  level: 'safe',
+  radarRange: 650,
+  radarMaxRange: 2200
+};
+
+/* ---------- 23.1 目标点 / 球面几何 ---------- */
+function geoNormTargets(){
+  const raw = Array.isArray(CONFIG.GEO_TARGETS) ? CONFIG.GEO_TARGETS : [];
+  const out = [];
+  for (let i = 0; i < raw.length; i++){
+    const t = raw[i];
+    if (!t || t.lat === null || t.lat === undefined || t.lng === null || t.lng === undefined) continue;
+    if (!isFinite(Number(t.lat)) || !isFinite(Number(t.lng))) continue;
+    out.push(t);
+  }
+  if (!out.length){
+    return [{ id: 'main', label: '主测试点', name: '测试下穿立交', lat: 39.9586, lng: 116.3215, kind: 'underpass' }];
+  }
+  return out;
+}
+function geoCurrentIndex(){
+  const n = geoNormTargets().length;
+  return clamp(Math.round(Number(geo.targetIndex) || 0), 0, Math.max(0, n - 1));
+}
+function geoCurrentTarget(){
+  return geoNormTargets()[geoCurrentIndex()];
+}
+function geoDistanceM(lat1, lng1, lat2, lng2){
+  const p1 = lat1 * GEO_DEG, p2 = lat2 * GEO_DEG;
+  const dp = (lat2 - lat1) * GEO_DEG;
+  const dl = (lng2 - lng1) * GEO_DEG;
+  const a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+  return 2 * GEO_R_EARTH * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+}
+function geoBearingDeg(lat1, lng1, lat2, lng2){
+  const p1 = lat1 * GEO_DEG, p2 = lat2 * GEO_DEG, dl = (lng2 - lng1) * GEO_DEG;
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) / GEO_DEG + 360) % 360;
+}
+function geoOffsetLatLng(lat, lng, distM, bearingDeg){
+  const d = Math.max(0, Number(distM) || 0) / GEO_R_EARTH;
+  const br = (Number(bearingDeg) || 0) * GEO_DEG;
+  const p1 = lat * GEO_DEG, l1 = lng * GEO_DEG;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(br));
+  const l2 = l1 + Math.atan2(Math.sin(br) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return { lat: p2 / GEO_DEG, lng: ((l2 / GEO_DEG + 540) % 360) - 180 };
+}
+
+/* ---------- 23.2 数值格式 ---------- */
+function geoDistParts(m){
+  const d = Math.max(0, Number(m) || 0);
+  if (d >= 9999.5){
+    if (d >= 99995) return { num: String(Math.round(d / 1000)), unit: 'km', km: true };
+    return { num: (d / 1000).toFixed(1), unit: 'km', km: true };
+  }
+  return { num: String(Math.round(d)), unit: 'm', km: false };
+}
+function geoDistText(m){ const p = geoDistParts(m); return p.num + ' ' + p.unit; }
+function geoFmtSpeed(v){
+  const n = Math.max(0, Number(v) || 0);
+  return Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1);
+}
+function geoArrivalCmText(arrCm){
+  // 保留 1 位小数，但避免「实际 29.95 cm → 四舍五入显示 30.0 cm 却仍判安全」的自相矛盾
+  const ho = Number(CONFIG.H_ORANGE) * 100, hr = Number(CONFIG.H_RED) * 100;
+  let v = Math.round(arrCm * 10) / 10;
+  if (arrCm + 1e-9 < ho && v >= ho - 1e-9) v = ho - 0.1;
+  if (arrCm + 1e-9 < hr && v >= hr - 1e-9) v = hr - 0.1;
+  return v.toFixed(1);
+}
+function geoEtaParts(sec){
+  const total = Math.max(0, Math.round(Number(sec) || 0));
+  if (total >= 3600){
+    return { text: Math.floor(total / 3600) + ':' + pad2(Math.floor((total % 3600) / 60)) + ':' + pad2(total % 60), small: true };
+  }
+  return { text: pad2(Math.floor(total / 60)) + ':' + pad2(total % 60), small: false };
+}
+function geoFmtAge(ms){
+  if (!(ms >= 0)) return '—';
+  if (ms < 2500) return '刚刚';
+  if (ms < 60000) return Math.round(ms / 1000) + ' 秒前';
+  if (ms < 3600000) return Math.round(ms / 60000) + ' 分钟前';
+  return Math.round(ms / 3600000) + ' 小时前';
+}
+
+/* ---------- 23.3 模式切换与浏览器原生 GNSS 定位 ---------- */
+function geoGpsOptions(){
+  const timeout = Math.max(1000, Number(CONFIG.GEO_LOCATE_TIMEOUT_MS) || 10000);
+  return { enableHighAccuracy: true, maximumAge: 1000, timeout: timeout };
+}
+function geoCancelRequests(){
+  const g = geo.gps;
+  g.reqSeq++;
+  if (g.watchdog){ clearTimeout(g.watchdog); g.watchdog = 0; }
+  if (g.watchId !== null && g.watchId !== undefined){
+    try {
+      if (navigator.geolocation && typeof navigator.geolocation.clearWatch === 'function') navigator.geolocation.clearWatch(g.watchId);
+    } catch (e) { /* 清理失败不影响模拟模式 */ }
+  }
+  g.watchId = null;
+}
+function geoGpsErrText(err){
+  const code = err && err.code;
+  if (code === 1) return '未获得位置权限';
+  if (code === 3) return '定位超时';
+  if (code === 2) return '室内或当前环境无 GNSS 信号';
+  return '浏览器拒绝了定位请求';
+}
+function geoAutoFallback(reason){
+  geoCancelRequests();
+  geo.mode = 'sim';
+  geo.gps.fix = null;
+  geo.gps.status = 'error';
+  geo.gps.error = '';
+  geo.gps.lastError = '卫星定位不可用（' + reason + '），已自动切换到模拟行驶模式';
+  geo.approach.active = false;
+  geo.approach.speed = 0;
+  geo.approach.lastTs = 0;
+  updateGeo(true);
+  if (state.tab === 'geo') drawGeoRadar(performance.now());
+  toast('定位不可用：' + reason + '，已切到模拟行驶');
+}
+function geoSwitchToSim(manual){
+  geoCancelRequests();
+  geo.mode = 'sim';
+  geo.gps.fix = null;
+  geo.gps.status = 'idle';
+  geo.gps.error = '';
+  if (manual) geo.gps.lastError = '';
+  geo.approach.active = false;
+  geo.approach.speed = 0;
+  geo.approach.lastTs = 0;
+  geo.simDistance = clamp(geo.simDistance, Number(CONFIG.GEO_SIM_DISTANCE_MIN_M) || 0, Math.max(Number(CONFIG.GEO_SIM_DISTANCE_MIN_M) || 0, Number(CONFIG.GEO_SIM_DISTANCE_MAX_M) || 1500));
+  updateGeo(true);
+  if (state.tab === 'geo') drawGeoRadar(performance.now());
+  if (manual) toast('已切换为模拟行驶模式');
+}
+function geoSwitchToGps(){
+  if (geo.mode === 'gps') return;
+  geo.approach.active = false;
+  geo.approach.speed = 0;
+  geo.approach.lastTs = 0;
+  geo.mode = 'gps';
+  geo.gps.lastError = '';
+  geoRequestFix();
+}
+function geoRequestFix(){
+  const g = geo.gps;
+  geoCancelRequests();
+  const seq = g.reqSeq;
+  g.fix = null;
+  g.status = 'locating';
+  g.error = '';
+  g.lastError = '';
+  updateGeo(true);
+  if (window.isSecureContext === false){
+    geoAutoFallback('当前页面不是 HTTPS 安全环境');
+    return;
+  }
+  if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function'){
+    geoAutoFallback('当前浏览器不支持卫星定位');
+    return;
+  }
+  const opts = geoGpsOptions();
+  g.watchdog = setTimeout(function(){
+    if (seq !== g.reqSeq || geo.mode !== 'gps' || g.status !== 'locating') return;
+    g.watchdog = 0;
+    geoGpsFail({ code: 3 });
+  }, opts.timeout + 1500);
+  try {
+    navigator.geolocation.getCurrentPosition(function(position){
+      if (seq !== g.reqSeq || geo.mode !== 'gps') return;
+      geoGpsSuccess(position, true);
+      if (geo.mode === 'gps' && g.status === 'active') geoStartWatch(seq);
+    }, function(err){
+      if (seq !== g.reqSeq || geo.mode !== 'gps') return;
+      geoGpsFail(err);
+    }, opts);
+  } catch (e) {
+    geoGpsFail({ code: 2 });
+  }
+}
+function geoStartWatch(seq){
+  const g = geo.gps;
+  if (!navigator.geolocation || typeof navigator.geolocation.watchPosition !== 'function') return;
+  try {
+    g.watchId = navigator.geolocation.watchPosition(function(position){
+      if (seq !== g.reqSeq || geo.mode !== 'gps') return;
+      geoGpsSuccess(position, false);
+    }, function(err){
+      if (seq !== g.reqSeq || geo.mode !== 'gps') return;
+      geoGpsFail(err);
+    }, geoGpsOptions());
+  } catch (e) { /* watchPosition 不可用时保留单次定位结果 */ }
+}
+function geoGpsSuccess(position, initial){
+  const g = geo.gps;
+  const c = position && position.coords;
+  if (!c){ geoGpsFail({ code: 2 }); return; }
+  const lat = Number(c.latitude), lng = Number(c.longitude);
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180){ geoGpsFail({ code: 2 }); return; }
+  if (g.watchdog){ clearTimeout(g.watchdog); g.watchdog = 0; }
+  let speedKmh = null;
+  if (c.speed !== null && c.speed !== undefined){
+    const sp = Number(c.speed);
+    if (isFinite(sp) && sp >= 0){
+      const kmh = sp * 3.6;
+      if (kmh <= 400) speedKmh = kmh;
+    }
+  }
+  let heading = null;
+  if (c.heading !== null && c.heading !== undefined){
+    const hd = Number(c.heading);
+    if (isFinite(hd) && hd >= 0) heading = hd;
+  }
+  const acc = (c.accuracy !== null && c.accuracy !== undefined && isFinite(Number(c.accuracy))) ? Number(c.accuracy) : null;
+  g.fix = { lat: lat, lng: lng, accuracy: acc, speedKmh: speedKmh, heading: heading, at: Date.now() };
+  g.status = 'active';
+  g.error = '';
+  g.lastError = '';
+  if (state.tab === 'geo') updateGeo(true);
+  if (initial){
+    const target = geoCurrentTarget();
+    const d = geoDistanceM(lat, lng, target.lat, target.lng);
+    toast('GNSS 已锁定 · 距目标 ' + geoDistText(d));
+  }
+}
+function geoGpsFail(err){
+  const g = geo.gps;
+  if (g.watchdog){ clearTimeout(g.watchdog); g.watchdog = 0; }
+  if (geo.mode !== 'gps') return;
+  const reason = geoGpsErrText(err);
+  if (g.fix && g.status === 'active'){
+    const changed = g.error !== reason;
+    g.error = reason;
+    if (changed && state.tab === 'geo'){
+      updateGeo(true);
+      toast('GNSS 信号波动：' + reason + '，沿用上次定位');
+    }
+    return;
+  }
+  geoAutoFallback(reason);
+}
+
+/* ---------- 23.4 模拟行驶控制 ---------- */
+function geoResetApproach(){
+  geo.approach.active = false;
+  geo.approach.speed = 0;
+  geo.approach.lastTs = 0;
+}
+function geoPauseApproach(){
+  if (!geo.approach.active) return;
+  geo.approach.active = false;
+  geo.approach.lastTs = 0;
+}
+function geoSetSimDistance(m){
+  if (geo.mode !== 'sim') return;
+  const lo = Number(CONFIG.GEO_SIM_DISTANCE_MIN_M) || 0;
+  const hi = Math.max(lo, Number(CONFIG.GEO_SIM_DISTANCE_MAX_M) || 1500);
+  const step = Math.max(1, Number(CONFIG.GEO_SIM_DISTANCE_STEP_M) || 1);
+  geo.simDistance = clamp(Math.round((Number(m) || 0) / step) * step, lo, hi);
+  geoResetApproach();
+  updateGeo(true);
+}
+function geoSetRefSpeed(kmh){
+  const lo = Number(CONFIG.GEO_SPEED_MIN_KMH) || 10;
+  const hi = Math.max(lo, Number(CONFIG.GEO_SPEED_MAX_KMH) || 80);
+  const step = Math.max(0.1, Number(CONFIG.GEO_SPEED_STEP_KMH) || 1);
+  geo.speedKmh = clamp(Math.round((Number(kmh) || lo) / step) * step, lo, hi);
+  updateGeo(true);
+}
+function geoSelectTarget(index, announce){
+  const arr = geoNormTargets();
+  const idx = clamp(Math.round(Number(index) || 0), 0, Math.max(0, arr.length - 1));
+  geo.targetIndex = idx;
+  geoResetApproach();
+  updateGeo(true);
+  if (announce){
+    const t = arr[idx];
+    toast('已切换预警目标：' + (t.name || t.label || ('目标 ' + (idx + 1))));
+  }
+}
+function geoToggleApproach(){
+  if (geo.mode !== 'sim') return;
+  if (geo.approach.active){
+    geo.approach.active = false;
+    geo.approach.lastTs = 0;
+    updateGeo(true);
+    return;
+  }
+  const lo = Number(CONFIG.GEO_SIM_DISTANCE_MIN_M) || 0;
+  if (geo.simDistance <= lo + 0.5){
+    geo.simDistance = Math.max(lo, Number(CONFIG.GEO_SIM_DISTANCE_MAX_M) || 1500);
+    geo.approach.speed = (geo.simDistance - lo) / Math.max(0.5, Number(CONFIG.GEO_SIM_APPROACH_S) || 12);
+  } else if (!(geo.approach.speed > 0)){
+    geo.approach.speed = (geo.simDistance - lo) / Math.max(0.5, Number(CONFIG.GEO_SIM_APPROACH_S) || 12);
+  }
+  geo.approach.active = true;
+  geo.approach.lastTs = performance.now();
+  updateGeo(true);
+}
+function geoStepApproach(ts){
+  if (!geo.approach.active) return false;
+  const prev = geo.approach.lastTs || ts;
+  const dt = Math.min(0.1, Math.max(0, (ts - prev) / 1000));
+  geo.approach.lastTs = ts;
+  const lo = Number(CONFIG.GEO_SIM_DISTANCE_MIN_M) || 0;
+  geo.simDistance = Math.max(lo, geo.simDistance - geo.approach.speed * dt);
+  if (geo.simDistance <= lo + 0.05){
+    geo.simDistance = lo;
+    geo.approach.active = false;
+    geo.approach.lastTs = 0;
+    updateGeo(true);
+    toast('已驶抵桥洞中心 · 距桥洞 0 m');
+    return false;
+  }
+  return true;
+}
+function geoJumpToRisk(which){
+  const cross = which === 't60' ? state.run.t60 : state.run.t30;
+  const lineName = which === 't60' ? '60 cm 禁行线' : '30 cm 熄火线';
+  if (!(cross > 0)){ toast('当前工况 30 分钟内不会触及 ' + lineName); return; }
+  let movedInside = false;
+  const fenceM = Math.max(1, Number(CONFIG.GEO_FENCE_RADIUS_M) || 500);
+  if (geo.mode === 'sim' && geo.simDistance > fenceM + 1e-9){
+    const lo = Number(CONFIG.GEO_SIM_DISTANCE_MIN_M) || 0;
+    const step = Math.max(1, Number(CONFIG.GEO_SIM_DISTANCE_STEP_M) || 1);
+    const insideDist = clamp(Math.floor(Math.min(geo.simDistance, fenceM * 0.9) / step) * step, lo, fenceM);
+    geo.simDistance = insideDist;
+    geoResetApproach();
+    movedInside = true;
+  }
+  state.playing = false;
+  state.t = clamp(cross + 1, 0, CONFIG.DURATION_S);
+  invalidateSensor();
+  updateTransport();
+  updateAll(true);
+  updateGeo(true);
+  if (state.tab === 'geo') drawGeoRadar(performance.now());
+  toast(movedInside
+    ? ('已推进到 ' + fmtClock(state.t) + ' · 模拟车辆已驶入围栏内')
+    : ('已推进降雨时钟到 ' + fmtClock(state.t) + '（越过 ' + lineName + '）'));
+}
+
+/* ---------- 23.5 WF-1 耦合计算：ETA / T_risk / 到达时水深 ---------- */
+function geoRiskRemaining(crossT){
+  if (!(crossT > 0)) return Infinity;
+  const rem = crossT - state.t;
+  return rem > 0 ? rem : 0;
+}
+function geoArrivalDepth(hNow, etaSec){
+  if (!(etaSec > 0.05)) return { h: hNow, capped: false };
+  const cap = Math.max(1, Number(CONFIG.GEO_MODEL_HORIZON_S) || CONFIG.DURATION_S);
+  const capped = etaSec > cap + 0.5;
+  const horizon = Math.min(etaSec, cap);
+  const targetT = state.t + horizon;
+  if (targetT <= CONFIG.DURATION_S + 1e-9){
+    // 在主 WF-1 30 分钟轨迹内直接插值（与从当前状态积分等价，拖动滑块时更快）
+    return { h: sampleRun(state.run, targetT).h, capped: capped };
+  }
+  // 超出主轨迹窗口时，用同一水量平衡模型从当前状态继续外推
+  return { h: forecastFrom(hNow, state.rain, state.blockage, horizon, 30).hEnd, capped: capped };
+}
+function geoCompute(){
+  const hNow = sampleRun(state.run, state.t).h;
+  geo.hNow = hNow;
+  const fenceM = Math.max(1, Number(CONFIG.GEO_FENCE_RADIUS_M) || 500);
+  const radMin = Math.max(100, fenceM * Math.max(1, Number(CONFIG.GEO_RADAR_FENCE_MIN_FRAC) || 1.3));
+  const radMax = Math.max(Number(CONFIG.GEO_RADAR_MAX_RANGE_M) || 2200, radMin * 2);
+  geo.radarMaxRange = radMax;
+  geo.t30Rem = geoRiskRemaining(state.run.t30);
+  geo.t60Rem = geoRiskRemaining(state.run.t60);
+
+  geo.pending = (geo.mode === 'gps' && !geo.gps.fix);
+  if (geo.pending){
+    geo.distance = 0;
+    geo.bearing = ((Number(CONFIG.GEO_SIM_BEARING_DEG) || 0) % 360 + 360) % 360;
+    geo.gpsSpeedKmh = null;
+    geo.speedUsedKmh = geo.speedKmh;
+    geo.speedSource = 'refFallback';
+    geo.etaSec = 0;
+    geo.arrivalH = hNow;
+    geo.modelCapped = false;
+    geo.inside = false;
+    geo.occluded = false;
+    geo.potentialLevel = 'safe';
+    geo.level = 'safe';
+    geo.radarRange = radMin;
+    return;
+  }
+
+  const target = geoCurrentTarget();
+  let dist, bearing, gpsSpeed = null;
+  if (geo.mode === 'gps'){
+    const fix = geo.gps.fix;
+    dist = geoDistanceM(fix.lat, fix.lng, target.lat, target.lng);
+    if (dist < 1 && fix.heading !== null && fix.heading !== undefined) bearing = fix.heading;
+    else bearing = dist < 1 ? 0 : geoBearingDeg(fix.lat, fix.lng, target.lat, target.lng);
+    gpsSpeed = fix.speedKmh;
+  } else {
+    dist = geo.simDistance;
+    bearing = ((Number(CONFIG.GEO_SIM_BEARING_DEG) || 0) % 360 + 360) % 360;
+  }
+  geo.distance = Math.max(0, dist);
+  geo.bearing = (bearing + 360) % 360;
+  geo.gpsSpeedKmh = gpsSpeed;
+
+  let speed = geo.speedKmh, source = 'refSim';
+  if (geo.mode === 'gps'){
+    source = 'refFallback';
+    const minSpd = Number(CONFIG.GEO_GPS_SPEED_MIN_KMH);
+    if (gpsSpeed !== null && isFinite(gpsSpeed) && gpsSpeed > (isFinite(minSpd) ? minSpd : 1) && gpsSpeed < 400){
+      speed = gpsSpeed;
+      source = 'gps';
+    }
+  }
+  geo.speedUsedKmh = speed;
+  geo.speedSource = source;
+  const speedMps = Math.max(0.1, speed / 3.6);
+  geo.etaSec = geo.distance / speedMps;
+  const arrival = geoArrivalDepth(hNow, geo.etaSec);
+  geo.arrivalH = arrival.h;
+  geo.modelCapped = arrival.capped;
+
+  geo.inside = geo.distance <= fenceM + 1e-9;
+  const occM = Math.max(0, Number(CONFIG.GEO_OCCLUSION_M) || 0);
+  geo.occluded = occM > 0 && geo.distance < occM;
+
+  let potential = 'safe';
+  if (geo.arrivalH >= CONFIG.H_RED - 1e-9 || (isFinite(geo.t60Rem) && geo.etaSec >= geo.t60Rem - 1e-9)) potential = 'danger';
+  else if (geo.arrivalH >= CONFIG.H_ORANGE - 1e-9 || (isFinite(geo.t30Rem) && geo.etaSec >= geo.t30Rem - 1e-9)) potential = 'warn';
+  geo.potentialLevel = potential;
+  geo.level = geo.inside ? potential : 'safe';
+
+  const zoomPad = Math.max(0.5, Number(CONFIG.GEO_RADAR_ZOOM_PAD) || 1.08);
+  geo.radarRange = clamp(Math.max(geo.distance * zoomPad, radMin), radMin, radMax);
+}
+
+/* ---------- 23.6 界面刷新 ---------- */
+function geoRiskRelation(rem, pending){
+  if (pending) return { cls: 'dim', over: false, text: '等待定位后计算 ETA' };
+  if (!isFinite(rem)) return { cls: 'dim', over: false, text: '30 分钟内不会触及' };
+  if (rem <= 0.05) return { cls: 'over', over: true, text: '当前水位已越过警戒线' };
+  if (geo.etaSec >= rem - 1e-9){
+    const diff = geo.etaSec - rem;
+    return { cls: 'over', over: true, text: diff < 0.5 ? 'ETA 与触线同时到达' : 'ETA 晚于触线 ' + fmtDur(diff) };
+  }
+  const lead = rem - geo.etaSec;
+  return { cls: 'ok', over: false, text: lead < 0.5 ? 'ETA 领先不足 1 秒' : 'ETA 领先 ' + fmtDur(lead) };
+}
+function geoRiskShort(rem){
+  if (!isFinite(rem)) return '不触及';
+  if (rem <= 0.05) return '已越过';
+  return fmtDur(rem);
+}
+function geoRiskValue(rem){
+  if (!isFinite(rem)) return '本场不触及';
+  if (rem <= 0.05) return '已越过警戒线';
+  return fmtDur(rem);
+}
+function updateGeoRadarChip(){
+  const isGps = geo.mode === 'gps';
+  const fenceM = Math.round(Math.max(1, Number(CONFIG.GEO_FENCE_RADIUS_M) || 500));
+  const chipText = (isGps ? (geo.pending ? 'GNSS 定位中' : 'GNSS 定位') : '模拟行驶') + ' · ' + fenceM + ' m 围栏';
+  if (GEOUI.radarChip.textContent !== chipText) GEOUI.radarChip.textContent = chipText;
+  const modeText = isGps ? (geo.pending ? 'GNSS · 定位中…' : 'GNSS · 实时定位') : 'SIM · 模拟车辆';
+  if (GEOUI.radarMode.textContent !== modeText) GEOUI.radarMode.textContent = modeText;
+  const modeCls = 'radar-pill ' + (isGps ? 'gps' : 'sim');
+  if (GEOUI.radarMode.className !== modeCls) GEOUI.radarMode.className = modeCls;
+  const r = Number(geo.radarRange) || 0;
+  const rText = '量程 ' + (r >= 1000 ? (r / 1000).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + ' km' : Math.round(r) + ' m');
+  if (GEOUI.radarRange.textContent !== rText) GEOUI.radarRange.textContent = rText;
+}
+function geoRenderChrome(){
+  const isGps = geo.mode === 'gps';
+  const fenceM = Math.max(1, Number(CONFIG.GEO_FENCE_RADIUS_M) || 500);
+  const target = geoCurrentTarget();
+  const dmin = Number(CONFIG.GEO_SIM_DISTANCE_MIN_M) || 0;
+  const dmax = Math.max(dmin, Number(CONFIG.GEO_SIM_DISTANCE_MAX_M) || 1500);
+  const dstep = Math.max(1, Number(CONFIG.GEO_SIM_DISTANCE_STEP_M) || 1);
+  const smin = Number(CONFIG.GEO_SPEED_MIN_KMH) || 10;
+  const smax = Math.max(smin, Number(CONFIG.GEO_SPEED_MAX_KMH) || 80);
+  const sstep = Math.max(0.1, Number(CONFIG.GEO_SPEED_STEP_KMH) || 1);
+  const defDist = clamp(Number(CONFIG.GEO_SIM_DISTANCE_DEFAULT_M) || 0, dmin, dmax);
+  const defDistAlign = clamp(Math.round(defDist / dstep) * dstep, dmin, dmax);
+
+  const mbtns = GEOUI.modeSwitch.querySelectorAll('.geo-mode-btn');
+  for (let i = 0; i < mbtns.length; i++){
+    const on = mbtns[i].getAttribute('data-geo-mode') === geo.mode;
+    mbtns[i].classList.toggle('on', on);
+    mbtns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  GEOUI.modeChip.textContent = isGps ? '卫星定位' : '模拟行驶';
+  GEOUI.simPanel.hidden = isGps;
+  GEOUI.gpsPanel.hidden = !isGps;
+
+  const tbtns = GEOUI.targets.querySelectorAll('.geo-target');
+  const curIdx = geoCurrentIndex();
+  for (let i = 0; i < tbtns.length; i++){
+    const on = Number(tbtns[i].getAttribute('data-geo-target')) === curIdx;
+    tbtns[i].classList.toggle('on', on);
+    tbtns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  if (!isGps){
+    const roundedDist = Math.round(geo.simDistance);
+    GEOUI.distRange.min = String(dmin);
+    GEOUI.distRange.max = String(dmax);
+    GEOUI.distRange.step = String(dstep);
+    GEOUI.distRange.value = String(roundedDist);
+    GEOUI.distSliderVal.textContent = String(roundedDist);
+    paintRange(GEOUI.distRange, (geo.simDistance - dmin) / Math.max(1, dmax - dmin) * 100);
+    GEOUI.resetDistBtn.title = '重置到 ' + defDistAlign + ' m';
+    let label = '模拟驶近', icon = '#i-nav';
+    if (geo.approach.active){ label = '暂停驶近'; icon = '#i-pause'; }
+    else if (geo.simDistance <= dmin + 0.5){ label = '重新驶近'; icon = '#i-nav'; }
+    else if (geo.approach.speed > 0){ label = '继续驶近'; icon = '#i-play'; }
+    GEOUI.approachLabel.textContent = label;
+    GEOUI.approachIcon.setAttribute('href', icon);
+    GEOUI.approachBtn.setAttribute('aria-label', label);
+  }
+
+  GEOUI.refRange.min = String(smin);
+  GEOUI.refRange.max = String(smax);
+  GEOUI.refRange.step = String(sstep);
+  GEOUI.refRange.value = String(geo.speedKmh);
+  GEOUI.refSpeedVal.textContent = geoFmtSpeed(geo.speedKmh);
+  paintRange(GEOUI.refRange, (geo.speedKmh - smin) / Math.max(0.1, smax - smin) * 100);
+  let tagText = '模拟', tagCls = '';
+  if (isGps){
+    if (!geo.pending && geo.speedSource === 'gps'){ tagText = 'GPS 实测'; tagCls = ' gps'; }
+    else if (!geo.pending){ tagText = '兜底参考'; tagCls = ' fallback'; }
+    else { tagText = '等待 GPS'; tagCls = ' fallback'; }
+  }
+  GEOUI.refSpeedTag.textContent = tagText;
+  GEOUI.refSpeedTag.className = 'geo-ref-tag' + tagCls;
+  GEOUI.controlNote.textContent = isGps
+    ? '卫星定位模式优先采用 GPS 实测车速；未提供速度或车辆静止时，用上方参考车速兜底。ETA 按当前车速实时计算。'
+    : '模拟模式按参考车速计算 ETA；「模拟驶近」为演示加速动画，不改变参考车速。';
+
+  let locCls = 'is-sim', locText = '', coordText = '—';
+  if (!isGps){
+    const away = (geo.bearing + 180) % 360;
+    const p = geoOffsetLatLng(target.lat, target.lng, geo.simDistance, away);
+    coordText = Number(p.lat).toFixed(5) + ', ' + Number(p.lng).toFixed(5);
+    locText = '模拟行驶 · 室内零硬件演示';
+    locCls = 'is-sim';
+  } else if (geo.gps.fix){
+    coordText = geo.gps.fix.lat.toFixed(5) + ', ' + geo.gps.fix.lng.toFixed(5);
+    const accTxt = geo.gps.fix.accuracy !== null ? '±' + Math.round(geo.gps.fix.accuracy) + ' m' : '精度未知';
+    locText = geo.gps.error ? 'GNSS 已锁定 · 信号波动，沿用上次定位' : 'GNSS 已锁定 · ' + accTxt;
+    locCls = 'is-gps';
+  } else {
+    coordText = '—';
+    locText = '卫星定位中… 请在弹窗中允许位置权限';
+    locCls = 'is-locating';
+  }
+  GEOUI.locLine.className = 'geo-loc ' + locCls;
+  GEOUI.locText.textContent = locText;
+  GEOUI.coordText.textContent = coordText;
+
+  const fbText = geo.gps.lastError || '';
+  GEOUI.fallbackNote.hidden = !(!isGps && fbText);
+  if (!isGps && fbText) GEOUI.fallbackText.textContent = fbText;
+
+  if (isGps){
+    const g = geo.gps;
+    const waitSec = Math.max(1, Math.round((Number(CONFIG.GEO_LOCATE_TIMEOUT_MS) || 10000) / 1000));
+    if (g.status === 'active' && g.fix){
+      GEOUI.gpsHead.className = 'gps-head is-ok';
+      GEOUI.gpsTitle.textContent = g.error ? 'GNSS 信号波动，沿用上次定位' : 'GNSS 已锁定 · 持续更新中';
+      GEOUI.gpsDesc.textContent = '坐标只在本机参与距离计算，不会上传；行驶中会自动刷新位置与实测车速。';
+      GEOUI.gpsAcc.textContent = g.fix.accuracy !== null ? '±' + Math.round(g.fix.accuracy) + ' m' : '未提供';
+      const sp = g.fix.speedKmh;
+      GEOUI.gpsSpeed.textContent = sp === null ? '未提供' : (sp <= (Number(CONFIG.GEO_GPS_SPEED_MIN_KMH) || 1) ? '静止' : geoFmtSpeed(sp) + ' km/h');
+      GEOUI.gpsAge.textContent = geoFmtAge(Date.now() - g.fix.at);
+      GEOUI.retryBtn.textContent = '重新定位';
+      GEOUI.retryBtn.disabled = false;
+    } else {
+      GEOUI.gpsHead.className = 'gps-head is-locating';
+      GEOUI.gpsTitle.textContent = '正在请求卫星定位…';
+      GEOUI.gpsDesc.textContent = '请在浏览器弹窗中允许位置权限；最多等待 ' + waitSec + ' 秒，拒绝授权、信号不可用或超时会自动切回模拟行驶模式。坐标只在本机计算，不会上传。';
+      GEOUI.gpsAcc.textContent = '—';
+      GEOUI.gpsSpeed.textContent = '—';
+      GEOUI.gpsAge.textContent = '—';
+      GEOUI.retryBtn.textContent = '定位中…';
+      GEOUI.retryBtn.disabled = true;
+    }
+  }
+  updateGeoRadarChip();
+}
+function geoRenderPending(){
+  GEOUI.alertCard.className = 'card geo-alert level-locating';
+  GEOUI.alertEmoji.textContent = '🛰️';
+  GEOUI.alertTitle.textContent = '正在获取卫星定位';
+  GEOUI.alertChip.textContent = '定位中';
+  GEOUI.alertMsg.textContent = '正在请求浏览器位置权限与 GNSS 坐标；拒绝授权、信号不可用或超时会自动切换为模拟行驶模式。';
+  const waitSec = Math.max(1, Math.round((Number(CONFIG.GEO_LOCATE_TIMEOUT_MS) || 10000) / 1000));
+  GEOUI.alertFoot.textContent = '最多等待 ' + waitSec + ' 秒 · 也可随时点「模拟行驶」';
+  GEOUI.alertCompare.textContent = '';
+  GEOUI.distValueWrap.className = 'gk-value';
+  GEOUI.distVal.textContent = '—';
+  GEOUI.distUnit.textContent = '';
+  GEOUI.distLabelUnit.textContent = '(m)';
+  GEOUI.distSub.textContent = '正在定位…';
+  GEOUI.etaValueWrap.className = 'gk-value';
+  GEOUI.etaVal.textContent = '--:--';
+  GEOUI.etaSub.textContent = '等待 GPS 车速';
+  GEOUI.depthValueWrap.className = 'gk-value';
+  GEOUI.depthVal.textContent = '—';
+  GEOUI.depthSub.textContent = '等待定位';
+  GEOUI.occlusion.hidden = true;
+}
+function geoRenderMetrics(){
+  const fenceM = Math.max(1, Number(CONFIG.GEO_FENCE_RADIUS_M) || 500);
+  const arrCm = geo.arrivalH * 100;
+  const hNowCm = geo.hNow * 100;
+  const arrTxt = geoArrivalCmText(arrCm);
+  const distP = geoDistParts(geo.distance);
+  const etaP = geoEtaParts(geo.etaSec);
+  const level = geo.level;
+  const labelMap = { safe: '安全通行', warn: '提前绕行提醒', danger: '高危封路拦截' };
+  const emojiMap = { safe: '🟢', warn: '🟠', danger: '🔴' };
+  GEOUI.alertCard.className = 'card geo-alert level-' + level;
+  GEOUI.alertEmoji.textContent = emojiMap[level];
+  GEOUI.alertTitle.textContent = labelMap[level];
+  GEOUI.alertChip.textContent = geo.occluded ? '桥体遮挡区' : (geo.inside ? '围栏内' : '围栏外');
+
+  const minutes = Math.max(1, Math.round(geo.etaSec / 60));
+  let msg;
+  if (!geo.inside){
+    msg = '尚未进入 ' + fenceM + ' m 电子围栏，暂不触发拦截。';
+    if (geo.potentialLevel === 'danger'){
+      msg += '按当前水情，驶入后到达时预计水深将达 ' + arrTxt + ' cm（≥ 60 cm 禁行线），请勿前往。';
+    } else if (geo.potentialLevel === 'warn'){
+      msg += '按当前水情，驶入后到达时预计水深将达 ' + arrTxt + ' cm（≥ 30 cm 熄火线），建议提前规划绕行。';
+    } else {
+      msg += '按当前水情，到达时预计水深 ' + arrTxt + ' cm，低于 30 cm 熄火线。';
+    }
+  } else if (level === 'danger'){
+    msg = '禁止驶入！你约 ' + minutes + ' 分钟后抵达该桥洞，届时水深预计达 ' + arrTxt + ' cm，已触发高危封路拦截，请立即掉头绕行。';
+  } else if (level === 'warn'){
+    msg = '你约 ' + minutes + ' 分钟后抵达该桥洞，届时水深预计达 ' + arrTxt + ' cm，建议提前绕行。';
+  } else if (geo.occluded){
+    msg = '已进入桥体遮挡区，到达时预计水深 ' + arrTxt + ' cm，低于 30 cm 熄火线；请以桥底液位探头与现场管控为准。';
+  } else {
+    msg = '已进入 ' + fenceM + ' m 围栏，到达时预计水深 ' + arrTxt + ' cm，低于 30 cm 熄火线，可谨慎通行。';
+  }
+  GEOUI.alertMsg.textContent = msg;
+  GEOUI.alertFoot.textContent = '距桥洞 ' + distP.num + ' ' + distP.unit + ' · 到达时预计水深 ' + arrTxt + ' cm';
+  GEOUI.alertCompare.textContent = 'T₃₀ ' + geoRiskShort(geo.t30Rem) + ' · T₆₀ ' + geoRiskShort(geo.t60Rem);
+
+  GEOUI.distValueWrap.className = 'gk-value' + (distP.num.length >= 5 ? ' small' : '');
+  GEOUI.distVal.textContent = distP.num;
+  GEOUI.distUnit.textContent = distP.unit;
+  GEOUI.distLabelUnit.textContent = '(' + distP.unit + ')';
+  if (geo.inside){
+    if (geo.occluded) GEOUI.distSub.textContent = '桥体遮挡区内（< ' + Math.round(Math.max(0, Number(CONFIG.GEO_OCCLUSION_M) || 0)) + ' m）';
+    else if (geo.distance < 0.5) GEOUI.distSub.textContent = '已到达桥洞中心';
+    else if (fenceM - geo.distance < 0.5) GEOUI.distSub.textContent = '已进入围栏边界';
+    else GEOUI.distSub.textContent = '围栏内 · 还可行驶 ' + geoDistText(Math.max(0, fenceM - geo.distance));
+  } else {
+    GEOUI.distSub.textContent = '围栏外 +' + geoDistText(Math.max(0, geo.distance - fenceM));
+  }
+
+  const etaTone = geo.potentialLevel === 'danger' ? ' tone-red' : (geo.potentialLevel === 'warn' ? ' tone-orange' : '');
+  GEOUI.etaValueWrap.className = 'gk-value' + ((etaP.small || etaP.text.length > 5) ? ' small' : '') + etaTone;
+  GEOUI.etaVal.textContent = etaP.text;
+  let etaSub;
+  if (geo.speedSource === 'gps') etaSub = 'GPS 实测 ' + geoFmtSpeed(geo.speedUsedKmh) + ' km/h';
+  else if (geo.speedSource === 'refFallback') etaSub = (geo.mode === 'gps' && geo.gpsSpeedKmh === 0) ? ('静止 · 按参考 ' + geoFmtSpeed(geo.speedKmh) + ' km/h') : ('按参考 ' + geoFmtSpeed(geo.speedKmh) + ' km/h');
+  else etaSub = '按参考 ' + geoFmtSpeed(geo.speedUsedKmh) + ' km/h';
+  GEOUI.etaSub.textContent = etaSub;
+
+  const depthTxt = arrTxt;
+  const depthTone = geo.arrivalH >= CONFIG.H_RED - 1e-9 ? ' tone-red' : (geo.arrivalH >= CONFIG.H_ORANGE - 1e-9 ? ' tone-orange' : '');
+  GEOUI.depthValueWrap.className = 'gk-value' + (depthTxt.length > 4 ? ' small' : '') + depthTone;
+  GEOUI.depthVal.textContent = depthTxt;
+  let depthSub;
+  if (geo.modelCapped) depthSub = '按 30 min 推演';
+  else if (geo.etaSec < 0.5) depthSub = '当前水深 ' + fmt1(hNowCm) + ' cm';
+  else {
+    const diff = arrCm - hNowCm;
+    depthSub = '较当前 ' + (diff >= 0 ? '+' : '−') + fmt1(Math.abs(diff)) + ' cm';
+  }
+  GEOUI.depthSub.textContent = depthSub;
+  GEOUI.depthSub.title = geo.modelCapped ? '到达时间超过 30 分钟推演窗口，此处为当前工况持续 30 分钟后的预计水深' : '';
+  GEOUI.occlusion.hidden = !geo.occluded;
+}
+function geoRenderRisk(){
+  const pct = Math.round(state.blockage * 100);
+  GEOUI.dualChip.textContent = pct + '% 淤堵 · ' + state.rain + ' mm/h';
+  const pending = geo.pending;
+  const rel30 = geoRiskRelation(geo.t30Rem, pending);
+  const rel60 = geoRiskRelation(geo.t60Rem, pending);
+  GEOUI.t30Val.textContent = geoRiskValue(geo.t30Rem);
+  GEOUI.t60Val.textContent = geoRiskValue(geo.t60Rem);
+  GEOUI.t30Rel.textContent = rel30.text;
+  GEOUI.t30Rel.className = rel30.cls;
+  GEOUI.t60Rel.textContent = rel60.text;
+  GEOUI.t60Rel.className = rel60.cls;
+  GEOUI.risk30Cell.className = 'risk-cell orange' + (rel30.over ? ' is-over' : '');
+  GEOUI.risk60Cell.className = 'risk-cell red' + (rel60.over ? ' is-over' : '');
+
+  const f30 = isFinite(geo.t30Rem), f60 = isFinite(geo.t60Rem);
+  const maxT = Math.max(60, f30 ? geo.t30Rem : 0, f60 ? geo.t60Rem : 0, pending ? 0 : Math.min(geo.etaSec, 1800));
+  const etaPct = pending ? 0 : clamp(geo.etaSec / maxT * 100, 0, 100);
+  GEOUI.tlEta30.style.left = etaPct.toFixed(2) + '%';
+  GEOUI.tlEta60.style.left = etaPct.toFixed(2) + '%';
+  GEOUI.tlRisk30.hidden = !f30;
+  GEOUI.tlRisk60.hidden = !f60;
+  GEOUI.tlRisk30.style.left = clamp((f30 ? geo.t30Rem : 0) / maxT * 100, 0, 100).toFixed(2) + '%';
+  GEOUI.tlRisk60.style.left = clamp((f60 ? geo.t60Rem : 0) / maxT * 100, 0, 100).toFixed(2) + '%';
+  GEOUI.tlRisk30.className = 'tl-mark risk orange' + (rel30.over ? ' is-over' : '');
+  GEOUI.tlRisk60.className = 'tl-mark risk red' + (rel60.over ? ' is-over' : '');
+  GEOUI.tlRow30.className = 'tl-row' + (pending ? ' is-off' : '');
+  GEOUI.tlRow60.className = 'tl-row' + (pending ? ' is-off' : '');
+
+  GEOUI.linkMeta.textContent = '模拟时刻 ' + fmtClock(state.t) + ' · 当前水深 ' + fmt1(geo.hNow * 100) + ' cm · ' + pct + '% · ' + state.rain + ' mm/h';
+  const jump30T = state.run.t30 > 0 ? Math.min(CONFIG.DURATION_S, state.run.t30 + 1) : 0;
+  const jump60T = state.run.t60 > 0 ? Math.min(CONFIG.DURATION_S, state.run.t60 + 1) : 0;
+  GEOUI.jump30.disabled = !(jump30T > 0);
+  GEOUI.jump60.disabled = !(jump60T > 0);
+  GEOUI.jump30.title = jump30T > 0 ? ('把降雨时钟推进到 ' + fmtClock(jump30T) + '，越过 30 cm 熄火线') : '当前工况 30 分钟内不会触及 30 cm 熄火线';
+  GEOUI.jump60.title = jump60T > 0 ? ('把降雨时钟推进到 ' + fmtClock(jump60T) + '，越过 60 cm 禁行线') : '当前工况 30 分钟内不会触及 60 cm 禁行线';
+}
+function geoRender(){
+  geoRenderChrome();
+  if (geo.pending) geoRenderPending(); else geoRenderMetrics();
+  geoRenderRisk();
+}
+function updateGeo(force){
+  const now = performance.now();
+  if (!force && now - geo.lastUiAt < 80) return;
+  geo.lastUiAt = now;
+  geoCompute();
+  geoRender();
+}
+
+/* ---------- 23.7 Canvas 雷达 ---------- */
+function geoCanvasPill(ctx, text, x, y, bg, border, color, font){
+  ctx.save();
+  ctx.font = font || ('700 8px ' + GEO_FONT);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(text).width;
+  const pw = Math.ceil(tw + 12), ph = 16;
+  const px = Math.round(x - pw / 2), py = Math.round(y - ph / 2);
+  roundRectPath(ctx, px, py, pw, ph, 8);
+  ctx.fillStyle = bg || 'rgba(8,18,38,.9)';
+  ctx.fill();
+  ctx.strokeStyle = border || 'rgba(56,189,248,.32)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = color || '#dbeafe';
+  ctx.fillText(text, x, y + 0.5);
+  ctx.restore();
+}
+function drawGeoCar(ctx, x, y, angle, accent){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  roundRectPath(ctx, -7.2, -4.2, 14.4, 8.4, 3);
+  ctx.fillStyle = '#e6f7ff';
+  ctx.fill();
+  ctx.strokeStyle = accent || '#38BDF8';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(8,29,55,.88)';
+  roundRectPath(ctx, -4.5, -2.7, 3.4, 5.4, 1.2);
+  ctx.fill();
+  roundRectPath(ctx, 1.1, -2.9, 3.3, 5.8, 1.2);
+  ctx.fill();
+  ctx.fillStyle = '#fde68a';
+  ctx.fillRect(6.1, -2.6, 1.1, 1.4);
+  ctx.fillRect(6.1, 1.2, 1.1, 1.4);
+  ctx.restore();
+}
+function drawGeoTargetMarker(ctx, cx, cy, ts){
+  const pulse = 0.5 + 0.5 * Math.sin(ts * 0.004);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 15 + pulse * 4, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(56,189,248,' + (0.25 - pulse * 0.12).toFixed(3) + ')';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 10.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#0b1e3a';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56,189,248,.92)';
+  ctx.lineWidth = 1.6;
+  ctx.shadowColor = 'rgba(56,189,248,.75)';
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#bae6fd';
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 5, cy - 2.6);
+  ctx.lineTo(cx + 5, cy - 2.6);
+  ctx.moveTo(cx - 5, cy - 2.6);
+  ctx.lineTo(cx - 5, cy + 4);
+  ctx.moveTo(cx + 5, cy - 2.6);
+  ctx.lineTo(cx + 5, cy + 4);
+  ctx.moveTo(cx - 5, cy + 3.4);
+  ctx.lineTo(cx - 2.2, cy + 3.4);
+  ctx.moveTo(cx + 2.2, cy + 3.4);
+  ctx.lineTo(cx + 5, cy + 3.4);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawGeoNearbyTargets(ctx, cx, cy, R, range, centerIndex){
+  const arr = geoNormTargets();
+  const center = arr[centerIndex] || arr[0];
+  if (!center) return;
+  const scale = R / Math.max(1, range);
+  const cosLat = Math.cos(Number(center.lat) * GEO_DEG);
+  for (let i = 0; i < arr.length; i++){
+    if (i === centerIndex) continue;
+    const t = arr[i];
+    const dx = (Number(t.lng) - Number(center.lng)) * cosLat * 111320;
+    const dy = (Number(t.lat) - Number(center.lat)) * 110540;
+    const x = cx + dx * scale, y = cy - dy * scale;
+    if (Math.hypot(x - cx, y - cy) > R - 9) continue;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = 'rgba(245,158,11,.20)';
+    ctx.strokeStyle = 'rgba(245,158,11,.82)';
+    ctx.lineWidth = 1;
+    ctx.fillRect(-3, -3, 6, 6);
+    ctx.strokeRect(-3, -3, 6, 6);
+    ctx.restore();
+  }
+}
+function drawGeoRadar(ts){
+  const box = canvasCtx(GEOUI.radarCanvas);
+  if (!box.ctx) return;
+  const ctx = box.ctx, w = box.w, h = box.h;
+  const topPad = 30, bottomPad = 26;
+  const R = Math.max(46, Math.min(w * 0.43, (h - topPad - bottomPad) / 2));
+  const cx = w / 2, cy = topPad + (h - topPad - bottomPad) / 2;
+  const fenceM = Math.max(1, Number(CONFIG.GEO_FENCE_RADIUS_M) || 500);
+  const range = Math.max(1, Number(geo.radarRange) || Math.max(fenceM * 1.3, 100));
+  const pxPerM = R / range;
+  const fenceR = Math.max(8, Math.min(R * 0.95, fenceM * pxPerM));
+  const pending = geo.pending;
+  const inside = geo.inside && !pending;
+  const level = geo.level;
+  const distM = pending ? 0 : geo.distance;
+  const accent = (inside && level === 'danger') ? '#F87171' : ((inside && level === 'warn') ? '#FBBF24' : '#38BDF8');
+  const accentRgb = (inside && level === 'danger') ? '248,113,113' : ((inside && level === 'warn') ? '251,191,36' : '56,189,248');
+
+  ctx.clearRect(0, 0, w, h);
+
+  const bg = ctx.createRadialGradient(cx, cy, 6, cx, cy, R + 22);
+  bg.addColorStop(0, 'rgba(20,48,86,.62)');
+  bg.addColorStop(0.64, 'rgba(8,23,46,.28)');
+  bg.addColorStop(1, 'rgba(5,12,26,0)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  /* 量程网格 + 雷达扫描扇区（裁剪在外圈内） */
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(56,189,248,.09)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 5]);
+  ctx.beginPath();
+  ctx.moveTo(cx - R, cy);
+  ctx.lineTo(cx + R, cy);
+  ctx.moveTo(cx, cy - R);
+  ctx.lineTo(cx, cy + R);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  for (let i = 1; i <= 4; i++){
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * i / 4, 0, Math.PI * 2);
+    ctx.strokeStyle = i === 4 ? 'rgba(56,189,248,.18)' : 'rgba(56,189,248,.07)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  const sweepAngle = (ts * 0.00042) % (Math.PI * 2);
+  const sweepWedge = 0.58;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(sweepAngle);
+  const sweepGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, R);
+  sweepGrad.addColorStop(0, 'rgba(56,189,248,.15)');
+  sweepGrad.addColorStop(0.72, 'rgba(56,189,248,.055)');
+  sweepGrad.addColorStop(1, 'rgba(56,189,248,0)');
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, R, -sweepWedge, 0, false);
+  ctx.closePath();
+  ctx.fillStyle = sweepGrad;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(R, 0);
+  ctx.strokeStyle = 'rgba(125,211,252,.30)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+
+  /* 电子围栏：橙 → 红虚线圆 */
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, fenceR, 0, Math.PI * 2);
+  ctx.fillStyle = inside
+    ? (level === 'danger' ? 'rgba(220,38,38,.10)' : 'rgba(245,158,11,.07)')
+    : 'rgba(245,158,11,.035)';
+  ctx.fill();
+  const fenceGrad = ctx.createLinearGradient(cx - fenceR, cy - fenceR, cx + fenceR, cy + fenceR);
+  fenceGrad.addColorStop(0, '#F59E0B');
+  fenceGrad.addColorStop(0.52, '#F59E0B');
+  fenceGrad.addColorStop(1, '#F87171');
+  ctx.strokeStyle = fenceGrad;
+  ctx.lineWidth = inside ? 2.2 : 1.8;
+  ctx.setLineDash([6, 5]);
+  ctx.shadowColor = (inside && level === 'danger') ? 'rgba(220,38,38,.85)' : 'rgba(245,158,11,.55)';
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.restore();
+
+  if (inside && level !== 'safe'){
+    const p = 0.5 + 0.5 * Math.sin(ts * 0.006);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, fenceR + 2.5 + p * 2.2, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(' + accentRgb + ',' + (0.28 + p * 0.45).toFixed(3) + ')';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 围栏标签（向车辆对侧微移，避让实时距离读数） */
+  const dirX0 = pending ? 0 : Math.sin((Number(geo.bearing) || 0) * GEO_DEG);
+  const fenceLabelX = clamp(cx + dirX0 * Math.max(fenceR * 0.9, 34), 50, w - 50);
+  geoCanvasPill(ctx, '电子围栏 ' + Math.round(fenceM) + ' m', fenceLabelX, cy - fenceR, 'rgba(8,18,38,.92)',
+    (inside && level === 'danger') ? 'rgba(248,113,113,.65)' : 'rgba(245,158,11,.55)',
+    (inside && level === 'danger') ? '#fecaca' : '#fde68a', '700 8px ' + GEO_FONT);
+
+  /* 附近模拟易涝点 */
+  drawGeoNearbyTargets(ctx, cx, cy, R, range, geoCurrentIndex());
+
+  /* 桥体遮挡区提示环 */
+  if (!pending && geo.occluded){
+    const pulse = 0.5 + 0.5 * Math.sin(ts * 0.007);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 18 + pulse * 2.5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(245,158,11,' + (0.45 + pulse * 0.35).toFixed(3) + ')';
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash([3, 3]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 中心：下穿立交目标点 */
+  drawGeoTargetMarker(ctx, cx, cy, ts);
+
+  if (pending){
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 23, ts * 0.004, ts * 0.004 + 1.35, false);
+    ctx.strokeStyle = 'rgba(56,189,248,.82)';
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(56,189,248,.7)';
+    ctx.shadowBlur = 8;
+    ctx.stroke();
+    ctx.restore();
+    geoCanvasPill(ctx, '等待 GNSS 定位…', cx, cy + 34, 'rgba(8,18,38,.92)', 'rgba(56,189,248,.32)', '#bae6fd', '700 8px ' + GEO_FONT);
+    return;
+  }
+
+  /* 车辆位置、行驶方向与实时距离线 */
+  const bearingRad = (geo.bearing || 0) * GEO_DEG;
+  const ux = Math.sin(bearingRad), uy = -Math.cos(bearingRad); // 车辆 → 桥洞 的屏幕单位向量
+  const carR = Math.min(R, Math.max(0, distM * pxPerM));
+  const carX = cx - ux * carR, carY = cy - uy * carR;
+
+  if (carR > 2){
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx + ux * 11, cy + uy * 11);
+    ctx.lineTo(carX, carY);
+    ctx.strokeStyle = 'rgba(' + accentRgb + ',' + (inside ? 0.95 : 0.8) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.lineDashOffset = -((ts * 0.02) % 9);
+    ctx.shadowColor = 'rgba(' + accentRgb + ',.65)';
+    ctx.shadowBlur = 6;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (carR > 34){
+    const ad = Math.min(30, Math.max(18, carR * 0.42));
+    const ax = carX + ux * ad, ay = carY + uy * ad;
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(Math.atan2(uy, ux));
+    ctx.beginPath();
+    ctx.moveTo(6, 0);
+    ctx.lineTo(-5, -4.2);
+    ctx.lineTo(-2.4, 0);
+    ctx.lineTo(-5, 4.2);
+    ctx.closePath();
+    ctx.fillStyle = inside ? accent : '#7dd3fc';
+    ctx.shadowColor = 'rgba(' + accentRgb + ',.9)';
+    ctx.shadowBlur = 8;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (carR > 25){
+    let nx = -uy, ny = ux;
+    if (ny > 0){ nx = -nx; ny = -ny; }
+    if (Math.abs(ny) < 0.18 && nx < 0){ nx = -nx; ny = -ny; }
+    const mx = (cx + carX) / 2 + nx * 15;
+    const my = (cy + carY) / 2 + ny * 15;
+    geoCanvasPill(ctx, geoDistText(distM), mx, my, 'rgba(8,18,38,.92)', 'rgba(' + accentRgb + ',.45)', '#e0f2fe', '700 8.5px ' + GEO_FONT);
+  }
+
+  geoCanvasPill(ctx, '桥洞目标', cx, cy + 25, 'rgba(8,18,38,.88)', 'rgba(56,189,248,.30)', '#cfeaff', '700 8px ' + GEO_FONT);
+
+  const pulse = 0.5 + 0.5 * Math.sin(ts * 0.007);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(carX, carY, 15 + pulse * 4.5, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(' + accentRgb + ',' + (0.50 - pulse * 0.30).toFixed(3) + ')';
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(carX, carY, 12, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(7,20,40,.94)';
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.7;
+  ctx.shadowColor = 'rgba(' + accentRgb + ',.75)';
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.restore();
+  drawGeoCar(ctx, carX, carY, Math.atan2(uy, ux), accent);
+
+  if (!pending && distM > range + 0.5){
+    geoCanvasPill(ctx, '量程外 · 实际 ' + geoDistText(distM), cx, cy + R - 12, 'rgba(8,18,38,.95)', 'rgba(245,158,11,.55)', '#fde68a', '700 8px ' + GEO_FONT);
+  }
+}
+
+/* ---------- 23.8 目标点按钮 / 事件 / 初始化 ---------- */
+function geoBuildTargets(){
+  const arr = geoNormTargets();
+  GEOUI.targets.innerHTML = '';
+  for (let i = 0; i < arr.length; i++){
+    const t = arr[i];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'geo-target';
+    b.setAttribute('data-geo-target', String(i));
+    b.setAttribute('aria-pressed', 'false');
+    b.title = (t.label || ('目标 ' + (i + 1))) + ' · ' + (t.name || '') + ' (' + Number(t.lat).toFixed(5) + ', ' + Number(t.lng).toFixed(5) + ')';
+    const head = document.createElement('b');
+    const dot = document.createElement('i');
+    dot.className = 'tg-dot' + (t.kind === 'flood' ? ' flood' : '');
+    head.appendChild(dot);
+    head.appendChild(document.createTextNode(t.label || ('目标 ' + (i + 1))));
+    const sub = document.createElement('span');
+    sub.textContent = t.name || '';
+    b.appendChild(head);
+    b.appendChild(sub);
+    GEOUI.targets.appendChild(b);
+  }
+}
+function bindGeoEvents(){
+  GEOUI.modeSwitch.addEventListener('click', function(ev){
+    const btn = ev.target.closest('button[data-geo-mode]');
+    if (!btn) return;
+    const mode = btn.getAttribute('data-geo-mode');
+    if (mode === geo.mode){
+      if (mode === 'sim' && geo.gps.lastError){
+        geo.gps.lastError = '';
+        updateGeo(true);
+      }
+      return;
+    }
+    if (mode === 'gps') geoSwitchToGps();
+    else geoSwitchToSim(true);
+  });
+  GEOUI.targets.addEventListener('click', function(ev){
+    const btn = ev.target.closest('.geo-target');
+    if (!btn) return;
+    geoSelectTarget(Number(btn.getAttribute('data-geo-target')), true);
+  });
+  GEOUI.distRange.addEventListener('input', function(){
+    if (geo.mode !== 'sim') return;
+    geoSetSimDistance(Number(GEOUI.distRange.value));
+  });
+  GEOUI.refRange.addEventListener('input', function(){
+    geoSetRefSpeed(Number(GEOUI.refRange.value));
+  });
+  GEOUI.approachBtn.addEventListener('click', function(){ geoToggleApproach(); });
+  GEOUI.resetDistBtn.addEventListener('click', function(){
+    if (geo.mode !== 'sim') return;
+    geoSetSimDistance(Number(CONFIG.GEO_SIM_DISTANCE_DEFAULT_M) || 0);
+    toast('已重置模拟距离为 ' + Math.round(geo.simDistance) + ' m');
+  });
+  GEOUI.retryBtn.addEventListener('click', function(){
+    if (geo.mode !== 'gps') return;
+    toast('正在重新获取卫星定位…');
+    geoRequestFix();
+  });
+  GEOUI.goSimBtn.addEventListener('click', function(){ setTab('sim', false); });
+  GEOUI.jump30.addEventListener('click', function(){ geoJumpToRisk('t30'); });
+  GEOUI.jump60.addEventListener('click', function(){ geoJumpToRisk('t60'); });
+}
+function initGeo(){
+  const arr = geoNormTargets();
+  geo.targetIndex = clamp(Math.round(Number(CONFIG.GEO_TARGET_DEFAULT_INDEX) || 0), 0, arr.length - 1);
+  const dmin = Number(CONFIG.GEO_SIM_DISTANCE_MIN_M) || 0;
+  const dmax = Math.max(dmin, Number(CONFIG.GEO_SIM_DISTANCE_MAX_M) || 1500);
+  const dstep = Math.max(1, Number(CONFIG.GEO_SIM_DISTANCE_STEP_M) || 1);
+  geo.simDistance = clamp(Number(CONFIG.GEO_SIM_DISTANCE_DEFAULT_M) || 0, dmin, dmax);
+  geo.simDistance = clamp(Math.round(geo.simDistance / dstep) * dstep, dmin, dmax);
+  const smin = Number(CONFIG.GEO_SPEED_MIN_KMH) || 10;
+  const smax = Math.max(smin, Number(CONFIG.GEO_SPEED_MAX_KMH) || 80);
+  geo.speedKmh = clamp(Number(CONFIG.GEO_SPEED_DEFAULT_KMH) || smin, smin, smax);
+  geo.mode = 'sim';
+  geo.approach.active = false;
+  geo.approach.speed = 0;
+  geo.approach.lastTs = 0;
+  geo.gps.fix = null;
+  geo.gps.status = 'idle';
+  geo.gps.error = '';
+  geo.gps.lastError = '';
+  geo.gps.watchId = null;
+  geo.gps.reqSeq = 0;
+  geo.gps.watchdog = 0;
+
+  GEOUI.distRange.min = String(dmin);
+  GEOUI.distRange.max = String(dmax);
+  GEOUI.distRange.step = String(dstep);
+  GEOUI.refRange.min = String(smin);
+  GEOUI.refRange.max = String(smax);
+  GEOUI.refRange.step = String(Math.max(0.1, Number(CONFIG.GEO_SPEED_STEP_KMH) || 1));
+
+  const fenceLabel = Math.round(Math.max(1, Number(CONFIG.GEO_FENCE_RADIUS_M) || 500)) + ' m 围栏';
+  if (GEOUI.legendFence) GEOUI.legendFence.textContent = fenceLabel;
+  if (GEOUI.fenceTick) GEOUI.fenceTick.textContent = fenceLabel;
+  if (GEOUI.distTickMax) GEOUI.distTickMax.textContent = Math.round(dmax) + ' m';
+  geoBuildTargets();
+  updateGeo(true);
+}
+
+
+/* ------------------------------------------------------------
+   二十四、启动
    ------------------------------------------------------------ */
 function init(){
   bindEvents();
@@ -2375,19 +4058,22 @@ function init(){
   state.refRun = getRefRun(state.rain);
   syncStaticLabels();
   updateKeyframes();
+  initGeo();
 
   const hash = (location.hash || '').replace('#', '');
-  setTab(hash === 'chart' || hash === 'theory' ? hash : 'sim', true);
+  setTab(hash === 'chart' || hash === 'theory' || hash === 'geo' ? hash : 'sim', true);
   updateTransport();
   updateAll(true);
   drawForecastChart();
 
   // 调试 / 自动化测试接口（不参与界面逻辑）
   window.__WF1__ = {
-    version: '1.0.0',
+    version: '1.1.0',
     CONFIG: CONFIG,
     state: state,
     UI: UI,
+    GEOUI: GEOUI,
+    geo: geo,
     buildRun: buildRun,
     sampleRun: sampleRun,
     forecastFrom: forecastFrom,
@@ -2399,6 +4085,15 @@ function init(){
     rebuild: rebuild,
     startSensor: startSensor,
     sensor: sensor,
+    updateGeo: updateGeo,
+    geoDistanceM: geoDistanceM,
+    geoCompute: geoCompute,
+    geoSetMode: function(mode){ if (mode === 'gps' && geo.mode !== 'gps') geoSwitchToGps(); else if (mode === 'sim') geoSwitchToSim(true); },
+    geoSetDistance: function(m){ geoSetSimDistance(m); },
+    geoSetSpeed: function(kmh){ geoSetRefSpeed(kmh); },
+    geoSetTarget: function(i){ geoSelectTarget(i, false); },
+    geoJumpToRisk: function(which){ geoJumpToRisk(which); },
+    geoPredictArrival: function(etaSec){ return forecastFrom(sampleRun(state.run, state.t).h, state.rain, state.blockage, Math.min(Math.max(0, etaSec), CONFIG.GEO_MODEL_HORIZON_S), 30).hEnd; },
     apply: function(rain, block){
       if (typeof rain === 'number') state.rain = clamp(rain, CONFIG.RAIN_MIN, CONFIG.RAIN_MAX);
       if (typeof block === 'number') state.blockage = clamp(block, 0, 1);
