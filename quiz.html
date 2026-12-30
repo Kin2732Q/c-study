@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>C 语言刷题 · 选择题</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#243044; --text:#e2e8f0; --muted:#94a3b8;
+    --accent:#38bdf8; --ok:#34d399; --bad:#f87171; --line:#334155; --code-bg:#0b1220;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16px; line-height:1.65; -webkit-text-size-adjust:100%;
+  }
+  a{color:var(--accent); text-decoration:none;}
+  .wrap{max-width:680px; margin:0 auto; padding:0 16px;}
+  header{
+    position:sticky; top:0; z-index:10;
+    background:rgba(15,23,42,.92);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+    padding:calc(10px + env(safe-area-inset-top)) 0 10px;
+  }
+  .bar{display:flex; align-items:center; gap:12px;}
+  .bar .back{font-size:14px; color:var(--muted);}
+  .brand{font-weight:700; font-size:17px; flex:1;}
+  .brand small{color:var(--muted); font-weight:400; font-size:12px; margin-left:6px;}
+  .hstat{font-size:12px; color:var(--muted);}
+
+  .screen{display:none; padding:14px 0 60px;}
+  .screen.active{display:block;}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin:0 0 14px;}
+  .card h2{margin:0 0 4px; font-size:18px;}
+  .sub{color:var(--muted); font-size:13px;}
+  .row1{display:flex; align-items:center; justify-content:space-between;}
+  .badge{font-size:12px; color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:1px 10px;}
+  .btn{
+    display:block; width:100%; padding:14px; border-radius:12px; border:0;
+    font-size:16px; font-weight:600; cursor:pointer; margin-top:12px;
+    background:var(--accent); color:#062635;
+  }
+  .btn.ghost{background:transparent; color:var(--muted); border:1px solid var(--line); font-weight:400; font-size:14px;}
+  .btn:active{transform:scale(.99);}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+  .chip{
+    background:var(--card2); color:var(--text); border:1px solid var(--line);
+    border-radius:999px; padding:8px 14px; font-size:14px; cursor:pointer;
+  }
+  .chip small{color:var(--muted); margin-left:4px;}
+
+  /* quiz */
+  .qtop{display:flex; align-items:center; gap:10px; margin:6px 2px 10px; font-size:13px; color:var(--muted);}
+  .tag{background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:1px 10px; font-size:12px; color:var(--accent);}
+  .qtext{font-size:16px; margin-bottom:10px; white-space:pre-wrap;}
+  .qcode{
+    background:var(--code-bg); color:#e2e8f0; border-radius:12px; padding:12px 14px;
+    overflow-x:auto; font-size:13px; line-height:1.6; margin:0 0 12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+    border:1px solid #1e293b;
+  }
+  .opts{display:flex; flex-direction:column; gap:8px;}
+  .opt{
+    text-align:left; background:var(--card2); color:var(--text);
+    border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+    font-size:15px; cursor:pointer; line-height:1.5; white-space:pre-wrap;
+    font-family:inherit;
+  }
+  .opt:active{transform:scale(.99);}
+  .opt.right{background:rgba(52,211,153,.16); border-color:var(--ok); color:var(--ok);}
+  .opt.bad{background:rgba(248,113,113,.14); border-color:var(--bad); color:var(--bad);}
+  .opt:disabled{cursor:default;}
+  .fb{margin-top:12px; font-size:14px;}
+  .okmsg{color:var(--ok); font-weight:600;}
+  .badmsg{color:var(--bad); font-weight:600;}
+  .exp{color:var(--muted); margin-top:6px; line-height:1.65;}
+
+  /* result */
+  .center{text-align:center;}
+  .big{font-size:40px; font-weight:800; letter-spacing:-1px; margin:8px 0 2px;}
+  .wk{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:10px;}
+  .wk .wt{font-weight:600; margin-bottom:6px; white-space:pre-wrap;}
+  .wk .wa{color:var(--ok); font-size:14px;}
+  .wk .we{color:var(--muted); font-size:13px; margin-top:4px;}
+  .mini{
+    background:var(--card2); color:var(--text); border:1px solid var(--line);
+    border-radius:10px; padding:8px 12px; font-size:13px; cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="back" href="index.html">← 打卡</a>
+    <div class="brand">C 刷题 <small>选择 / 填空</small></div>
+    <div class="hstat" id="headerStat"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="s-home" class="screen active">
+    <div class="card">
+      <div class="row1"><h2>每日一练</h2><span class="badge" id="dailyBadge">10 题</span></div>
+      <div class="sub" id="dailySub">每天 10 道题，按日期抽题</div>
+      <button class="btn" id="btnDaily">开始今日练习</button>
+    </div>
+
+    <div class="card">
+      <h2>分类刷题</h2>
+      <div class="sub">点一个分类，整类题目随机顺序</div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="card">
+      <h2>随机练习</h2>
+      <div class="sub">从全部题目里随机抽 20 题</div>
+      <button class="btn ghost" id="btnRandom">随机 20 题</button>
+    </div>
+
+    <div class="card">
+      <div class="row1"><h2>错题本</h2><span class="badge" id="wrongBadge">0</span></div>
+      <div class="sub">答错的题会自动进来</div>
+      <button class="btn ghost" id="btnWrong">查看错题本</button>
+    </div>
+
+    <div class="card">
+      <div class="row1"><h2>累计成绩</h2><span class="badge" id="accBadge">--</span></div>
+      <div class="sub" id="statsBox">还没有记录</div>
+      <button class="btn ghost" id="btnReset">清空记录</button>
+    </div>
+  </section>
+
+  <section id="s-quiz" class="screen">
+    <div class="qtop">
+      <span id="qidx">1 / 10</span>
+      <span class="tag" id="qcat">语法</span>
+      <span>单选题</span>
+    </div>
+    <div class="card">
+      <div class="qtext" id="qtext"></div>
+      <pre class="qcode" id="qcode" style="display:none"></pre>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+      <button class="btn" id="btnNext" style="display:none">下一题</button>
+    </div>
+  </section>
+
+  <section id="s-result" class="screen">
+    <div class="card center">
+      <h2 id="resTitle">练习完成</h2>
+      <div class="big" id="resScore">0 / 10</div>
+      <div class="sub" id="resHint"></div>
+      <button class="btn" id="btnAgain">再来一次</button>
+      <button class="btn ghost" id="btnHome">回到首页</button>
+    </div>
+    <div id="resWrong"></div>
+  </section>
+
+  <section id="s-wrong" class="screen">
+    <div class="card">
+      <div class="row1">
+        <h2>错题本</h2>
+        <button class="mini" id="btnClearWrong">清空</button>
+      </div>
+      <div id="wrongList"></div>
+      <button class="btn" id="btnPracticeWrong">重做全部错题</button>
+      <button class="btn ghost" id="btnHome2">回到首页</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const QUESTIONS = [
+{id:1,cat:"语法",q:"表达式 5 / 2 的值是（  ）。",opts:["2.5","2","3","0"],ans:1,exp:"两个 int 相除结果仍是 int，小数部分被舍去，所以 5 / 2 = 2。"},
+{id:2,cat:"语法",q:"表达式 5 % 2 + 5 / 2 的值是（  ）。",opts:["3","3.5","2","4"],ans:0,exp:"5 % 2 = 1，5 / 2 = 2，1 + 2 = 3。"},
+{id:3,cat:"语法",q:"设有 int a = 3; 执行 a += a -= a * a; 后 a 的值是（  ）。",opts:["0","-12","3","-3"],ans:1,exp:"赋值运算符右结合：先算 a -= a*a，即 3-9=-6；再算 a += (-6)，即 -6+(-6)=-12。"},
+{id:4,cat:"语法",q:"设有 int i = 5; 执行 printf(\"%d\", i++); 输出（  ）。",opts:["5","6","4","不确定"],ans:0,exp:"i++ 是后置自增：先使用 i 的值 5，表达式结束后 i 才变成 6。"},
+{id:5,cat:"语法",q:"字符常量 'A' 和字符串常量 \"A\" 占用的字节数分别是（  ）。",opts:["1 和 1","1 和 2","2 和 1","2 和 2"],ans:1,exp:"'A' 是字符常量，1 字节；\"A\" 是字符串，含 'A' 和 '\\0' 两个字符，2 字节。"},
+{id:6,cat:"语法",q:"表达式 (float)5 / 2 的值是（  ）。",opts:["2","2.5","3","2.0"],ans:1,exp:"(float)5 把 5 转成浮点数 5.0，5.0 / 2 = 2.5。"},
+{id:7,cat:"语法",q:"设有 int a = 3.7; 则 a 的值是（  ）。",opts:["3.7","3","4","0"],ans:1,exp:"给 int 赋浮点值时小数部分直接舍去，所以 a = 3。"},
+{id:8,cat:"语法",q:"设有 int a = 0, b = 1; 执行 if (a && (b = 5)); 后 b 的值是（  ）。",opts:["5","1","0","6"],ans:1,exp:"&& 短路：a 为 0（假）时右边 (b = 5) 不会执行，所以 b 仍是 1。"},
+{id:9,cat:"语法",q:"设有 int a = 1, b = 2, c; 执行 c = a > b ? a : b; 后 c 的值是（  ）。",opts:["1","2","0","3"],ans:1,exp:"a > b 为假，条件表达式取冒号后面的 b，即 2。"},
+{id:10,cat:"语法",q:"执行 printf(\"%d\", 'A'); 输出（  ）。",opts:["A","65","a","97"],ans:1,exp:"'A' 的 ASCII 码是 65，%d 输出它的整数值。"},
+{id:11,cat:"语法",q:"以下运算符中，优先级最低的是（  ）。",opts:["+","*","=","&&"],ans:2,exp:"优先级大体为：算术 > 关系 > && > || > 赋值；赋值运算符比 && 还低。"},
+{id:12,cat:"语法",q:"设有 int a, b; 以下能正确读入两个整数的是（  ）。",opts:["scanf(\"%d%d\", &a, &b);","scanf(\"%d%d\", a, b);","scanf(\"%d,%d\", &a, &b);","scanf(\"%d\", &a, &b);"],ans:0,exp:"基本类型变量要加 &（取地址）；%d%d 之间没有逗号，输入时用空白分隔即可。"},
+{id:13,cat:"语法",q:"执行 printf(\"%.2f\", 3.14159); 输出（  ）。",opts:["3.14","3.141","3.1416","3.1"],ans:0,exp:"%.2f 表示保留 2 位小数并四舍五入，输出 3.14。"},
+{id:14,cat:"语法",q:"语句 scanf(\"%d\", a); 的错误是（  ）。",opts:["缺少 &","%d 应为 %f","应改用 printf","没有错误"],ans:0,exp:"scanf 需要变量的地址，应写成 scanf(\"%d\", &a); 少 & 会导致运行错误。"},
+{id:15,cat:"语法",q:"要读入一个 double 型变量 x，正确的语句是（  ）。",opts:["scanf(\"%f\", &x);","scanf(\"%lf\", &x);","scanf(\"%d\", &x);","scanf(\"%lf\", x);"],ans:1,exp:"double 的输入格式符是 %lf，且要加 &。"},
+{id:16,cat:"语法",q:"要输出一个字符，格式符应使用（  ）。",opts:["%d","%c","%s","%f"],ans:1,exp:"%c 输出一个字符；%s 输出字符串；%d 输出整数。"},
+{id:17,cat:"选择循环",q:"以下 if 语句中，条件 if (a = 5) 的含义是（  ）。",opts:["判断 a 是否等于 5","把 5 赋给 a，表达式值为 5，条件恒为真","语法错误","判断 a 是否不等于 5"],ans:1,exp:"C 语言中 = 是赋值，== 才是比较；赋值表达式的值就是赋进去的 5，所以恒为真。"},
+{id:18,cat:"选择循环",q:"执行 switch 语句时，若 case 后没有 break，将会（  ）。",opts:["结束整个 switch","继续执行后面 case 的语句（穿透）直到遇到 break 或 switch 结束","跳过所有 case","重新从 switch 开头执行"],ans:1,exp:"case 只是入口标签，没有 break 会一路往下执行（case 穿透）。"},
+{id:19,cat:"选择循环",q:"关于 switch 语句，下列说法正确的是（  ）。",opts:["switch 括号内的表达式可以是浮点型","default 子句必须写在最后","多个 case 可以共用同一组执行语句","每个 case 后面都必须有 break"],ans:2,exp:"switch 的表达式必须是整型/字符型/枚举；default 位置任意；break 不是必须的；多个 case 可以共用一组语句。"},
+{id:20,cat:"选择循环",q:"设有 int i; 执行 for (i = 0; i < 5; i++); 后，i 的值是（  ）。",opts:["4","5","6","0"],ans:1,exp:"循环条件 i < 5，i 从 0 加到 5 时退出，退出时 i = 5。注意 for 后面有分号，循环体是空语句。"},
+{id:21,cat:"选择循环",q:"以下程序段输出（  ）。",code:"int i;\nfor (i = 1; i <= 3; i++)\n    if (i == 2) break;\n    else printf(\"%d\", i);",opts:["1","12","123","无输出"],ans:0,exp:"i = 1 时打印 1；i = 2 时遇到 break 直接跳出循环，后面的 i = 3 不再执行。"},
+{id:22,cat:"选择循环",q:"设有 int s = 0, i; 执行 for (i = 1; i <= 10; i += 2) s += i; 后 s 的值是（  ）。",opts:["25","30","24","55"],ans:0,exp:"i 取 1、3、5、7、9，和为 25。"},
+{id:23,cat:"选择循环",q:"设有 int x = -1; 执行 do { x = x * x; } while (!x--); 循环体执行的次数是（  ）。",opts:["死循环","1 次","2 次","0 次"],ans:1,exp:"第一次执行后 x = 1；判断 !x-- 时，x-- 先用 1（!1 = 0，循环结束），随后 x 变成 0。所以只执行 1 次。"},
+{id:24,cat:"选择循环",q:"以下程序段中循环体执行的次数是（  ）。",code:"int i = 0;\nwhile (i < 5)\n{\n    i++;\n    if (i == 3) break;\n}",opts:["1","2","3","5"],ans:2,exp:"i 依次变成 1、2、3；第三次循环 i 变成 3 时 break，循环体共执行 3 次。"},
+{id:25,cat:"数组",q:"设有 int a[5] = {1, 2}; 则 a[2] 的值是（  ）。",opts:["0","1","2","不确定"],ans:0,exp:"部分初始化时，剩下的元素自动为 0，所以 a[2] = a[3] = a[4] = 0。"},
+{id:26,cat:"数组",q:"以下数组定义和初始化中，正确的是（  ）。",opts:["int a[5] = {1,2,3,4,5};","int a[5] = 1,2,3;","int a[5]; a = {1,2,3};","int a[];"],ans:0,exp:"数组可以在定义时用花括号初始化；数组名不能整体赋值；定义时长度不能为空。"},
+{id:27,cat:"数组",q:"设有 int a[10]; 以下引用错误的是（  ）。",opts:["a[0]","a[9]","a[10]","a[i]（i 为 0）"],ans:2,exp:"下标范围是 0~9，a[10] 越界。"},
+{id:28,cat:"数组",q:"实参是数组名时，不能作为函数形参的数据类型是（  ）。",opts:["指针变量","指针数组","整型数组","整型变量"],ans:3,exp:"数组名是地址，形参只能用指针或数组（本质也是指针），不能用普通的整型变量接收。"},
+{id:29,cat:"数组",q:"设有 int a[3][4] = {0}; 则 a[1][2] 的值是（  ）。",opts:["0","1","无法确定","编译错误"],ans:0,exp:"{0} 只给 a[0][0] 赋 0，其余元素自动为 0。"},
+{id:30,cat:"函数",q:"函数说明语句 int *f(); 中，f 的含义是（  ）。",opts:["指向函数的指针变量","指向一维数组的行指针","指向整型的指针变量","返回值为指针的函数名"],ans:3,exp:"int *f(); 表示 f 是一个函数，返回类型是 int *（指针）。若是 int (*f)(); 才是函数指针。"},
+{id:31,cat:"函数",q:"关于 C 语言函数参数传递，下列说法正确的是（  ）。",opts:["形参与实参共用同一存储单元","值传递，形参的改变不影响实参","形参必须与实参同名","实参个数可以多于形参"],ans:1,exp:"C 语言默认是值传递：把实参的值复制给形参，函数内改形参不影响实参。"},
+{id:32,cat:"函数",q:"以下递归函数调用 f(4) 的返回值是（  ）。",code:"int f(int n)\n{\n    if (n <= 1) return 1;\n    return n * f(n - 1);\n}",opts:["6","12","24","120"],ans:2,exp:"f(4) = 4 * f(3) = 4 * 3 * f(2) = 4 * 3 * 2 * f(1) = 4*3*2*1 = 24。"},
+{id:33,cat:"函数",q:"关于 static 局部变量，下列说法正确的是（  ）。",opts:["每次调用函数时都重新初始化","只初始化一次，生存期为整个程序运行期","只能被本函数使用，但每次调用都重新赋值为 0","作用域为整个程序"],ans:1,exp:"static 局部变量在函数内可见（作用域是函数内），但只初始化一次，且一直存在到程序结束。"},
+{id:34,cat:"函数",q:"关于函数，下列说法正确的是（  ）。",opts:["函数可以嵌套定义","函数可以嵌套调用","每个函数都必须有返回值","main 函数不能被其他函数调用"],ans:1,exp:"C 语言不允许在函数内部定义函数（不能嵌套定义），但可以嵌套调用。"},
+{id:35,cat:"指针",q:"设有 int a[10] = {1,2,3,4,5,6,7,8,9,10}; int *p = &a[3]; 则 p[5] 的值是（  ）。",opts:["6","8","9","10"],ans:2,exp:"p 指向 a[3]，p[5] 就是 a[3+5] = a[8] = 9。"},
+{id:36,cat:"指针",q:"设有 int a = 5; int *p = &a; 执行 *p = *p + 2; 后 a 的值是（  ）。",opts:["5","2","7","地址"],ans:2,exp:"*p 就是 a 本身，*p = *p + 2 即 a = a + 2 = 7。"},
+{id:37,cat:"指针",q:"以下程序段的输出是（  ）。",code:"int a = 1, *p = &a;\nint b = 2, *q = &b;\n*p = *q;\nq = p;\n*q = 100;\nprintf(\"%d %d\", a, b);",opts:["1 2","100 2","1 100","100 100"],ans:1,exp:"*p = *q 把 b 的值 2 赋给 a；q = p 让 q 也指向 a；*q = 100 即 a = 100；b 未变仍为 2。"},
+{id:38,cat:"指针",q:"关于指针，下列说法正确的是（  ）。",opts:["int *p; *p = 10; 是正确的","指针变量必须先指向有效内存，才能通过它读写数据","指针变量只能指向 int 型变量","指针变量里存放的是变量的值"],ans:1,exp:"未初始化的指针是野指针，*p = 10 会写到未知地址；指针里存的是地址。"},
+{id:39,cat:"指针",q:"设有 int a[10]; int *p = a; 则 *(p + 2) 等价于（  ）。",opts:["a[2]","a[1]","a[3]","a[0] + 2"],ans:0,exp:"数组名是首地址，p 指向 a[0]；*(p + 2) 就是 a[2]。"},
+{id:40,cat:"指针",q:"设有 int a[3][4]; int (*p)[4] = a; 则 p + 1 指向（  ）。",opts:["a[0][1]","下一行 a[1]","a[2]","a[0] + 1"],ans:1,exp:"p 是行指针，指向含 4 个 int 的一行；p + 1 跳到下一行 a[1]。"},
+{id:41,cat:"指针",q:"设有 char *p[3]; 则 p 是（  ）。",opts:["指向字符数组的指针","字符数组","指针数组，含 3 个字符指针","函数指针"],ans:2,exp:"char *p[3]：[] 优先级高，p 是数组，里面 3 个元素都是 char *。"},
+{id:42,cat:"指针",q:"设有 int *p, q; 则（  ）。",opts:["p 和 q 都是指针","p 是指针变量，q 是整型变量","p 是整型变量，q 是指针","语法错误"],ans:1,exp:"* 只修饰紧跟其后的 p，q 仍然是普通的 int 变量。"},
+{id:43,cat:"指针",q:"设有 int a = 10; int *p = &a; int **q = &p; 则 **q 的值是（  ）。",opts:["10","地址值","a 的地址","p 的地址"],ans:0,exp:"q 指向 p，*q 得到 p，**q 得到 p 指向的 a，即 10。"},
+{id:44,cat:"指针",q:"设有 char *s = \"hello\"; 则 s[1] 的值是（  ）。",opts:["'e'","'h'","'l'","'o'"],ans:0,exp:"s 指向字符串首字符，s[1] 是第二个字符 'e'。"},
+{id:45,cat:"字符串",q:"设有 char s[] = \"abc\"; 则 strlen(s) 和 sizeof(s) 的值分别是（  ）。",opts:["3 和 3","3 和 4","4 和 4","3 和 5"],ans:1,exp:"strlen 不把 '\\0' 算进去，长度 3；sizeof 是整个数组占的字节数，含 '\\0'，是 4。"},
+{id:46,cat:"字符串",q:"设有 char s[10] = \"hello\"; 则 s[5] 的值是（  ）。",opts:["'o'","'\\0'","空格","不确定"],ans:1,exp:"字符串末尾会自动补 '\\0'，s[0]~s[4] 是 hello，s[5] 是 '\\0'。"},
+{id:47,cat:"字符串",q:"字符串 \"\\t\\a\\017bc\" 占用的字节数是（  ）。",opts:["5","6","7","8"],ans:1,exp:"\\t、\\a、\\017 各是一个转义字符，占 1 字节，加上 b、c 两个字符和末尾 '\\0'：3+2+1 = 6。"},
+{id:48,cat:"字符串",q:"设有 char s1[] = \"abc\", s2[] = \"abd\"; 则 strcmp(s1, s2) 的值是（  ）。",opts:["0","正数","负数","1"],ans:2,exp:"从头逐字符比较，'c' < 'd'，所以 s1 < s2，strcmp 返回负数。"},
+{id:49,cat:"字符串",q:"从键盘读入一行包含空格的字符串，应使用（  ）。",opts:["scanf(\"%s\", s)","fgets(s, sizeof(s), stdin)","getchar()","puts(s)"],ans:1,exp:"scanf(\"%s\") 遇空格就停；fgets 可以读入整行（含空格）。"},
+{id:50,cat:"字符串",q:"执行 char *p = \"hello\"; p[0] = 'H'; 的后果是（  ）。",opts:["正确改成 Hello","未定义行为（字符串常量不可修改），可能崩溃","只改指针 p","编译错误"],ans:1,exp:"\"hello\" 是字符串常量，通常放在只读区，不能通过指针修改它。"},
+{id:51,cat:"结构体",q:"设有 struct node { int data; struct node *next; }; struct node *p; 则 p->data 等价于（  ）。",opts:["p.data","(*p).data","*p.data","没有等价写法"],ans:1,exp:"-> 是 (*p). 的简写，p->data 就是 (*p).data。"},
+{id:52,cat:"结构体",q:"设有 union U { int a; char b; }; （int 为 4 字节）通常 sizeof(union U) 是（  ）。",opts:["1","2","4","5"],ans:2,exp:"联合体所有成员共用同一段内存，长度取最长成员的对齐大小，即 int 的 4 字节。"},
+{id:53,cat:"结构体",q:"关于联合体（union），下列说法错误的是（  ）。",opts:["所有成员共享同一段内存","联合体变量的地址与各成员的地址相同","任一时刻只有最后存入的成员有意义","联合体不能作为函数参数"],ans:3,exp:"联合体变量和结构体变量一样，都可以作为函数参数；其余三项都是对的。"},
+{id:54,cat:"结构体",q:"设有 enum Color { RED, GREEN, BLUE }; 则 RED 的值是（  ）。",opts:["0","1","2","不确定"],ans:0,exp:"枚举常量默认从 0 开始依次加 1：RED=0、GREEN=1、BLUE=2。"},
+{id:55,cat:"结构体",q:"设有 struct { int a; float b; } x; 访问成员 a 的写法是（  ）。",opts:["x->a","x.a","x::a","&x.a"],ans:1,exp:"结构体变量用 . 访问成员；指针才用 ->。"},
+{id:56,cat:"文件",q:"用 fopen 打开文件失败时，fopen 返回（  ）。",opts:["0","NULL","EOF","-1"],ans:1,exp:"fopen 失败返回 NULL，所以通常写 if ((fp = fopen(...)) == NULL)。"},
+{id:57,cat:"文件",q:"用 \"w\" 方式打开一个已存在的文件，将会（  ）。",opts:["在原内容后面追加","清空原内容后再写入","不能打开","只能读不能写"],ans:1,exp:"\"w\" 是写方式，文件存在时会清空原有内容；追加用 \"a\"。"},
+{id:58,cat:"文件",q:"文件读到末尾时，fgetc 返回（  ）。",opts:["0","NULL","EOF","'\\0'"],ans:2,exp:"fgetc 正常返回读到的字符，读到文件末尾返回 EOF。"},
+{id:59,cat:"程序填空",q:"补全求字符串长度的函数，横线处应填（  ）。",code:"int slen(char *s)\n{\n    int n = 0;\n    while (___)\n        n++;\n    return n;\n}",opts:["*s++","*s","s++","*s != 0"],ans:0,exp:"每次循环先取 *s 判断非零，再让 s 后移一位，直到读到 '\\0'；*s 不移动指针会死循环。"},
+{id:60,cat:"程序填空",q:"补全交换两个整数的函数，横线处应填（  ）。",code:"void swap(int *x, int *y)\n{\n    int t;\n    t = *x;\n    *x = *y;\n    ___ = t;\n}",opts:["*y","y","x","t"],ans:0,exp:"先把 *x 存到 t，再把 *y 赋给 *x，最后把 t 写回 *y。"},
+{id:61,cat:"程序填空",q:"补全递归求和函数，横线处应填（  ）。",code:"long sum(int n)\n{\n    if (___)\n        return 1;\n    return n + sum(n - 1);\n}",opts:["n == 1","n <= 0","n == 0","n >= 1"],ans:0,exp:"递归出口：n 等于 1 时返回 1；否则返回 n 加上 n-1 的和。"},
+{id:62,cat:"程序填空",q:"补全统计字符串中字母个数的函数，横线处应填（  ）。",code:"int cnt(char *s)\n{\n    int n = 0;\n    while (*s)\n    {\n        if ((*s >= 'a' && *s <= 'z') || (*s >= 'A' && *s <= 'Z'))\n            ___;\n        s++;\n    }\n    return n;\n}",opts:["n++","n += *s","s++","n = 1"],ans:0,exp:"满足字母条件时计数加 1，即 n++；n += *s 会加上字符的 ASCII 码，不对。"},
+{id:63,cat:"程序填空",q:"补全用指针求数组和的函数，横线处应填（  ）。",code:"int sum(int *a, int n)\n{\n    int i, s = 0;\n    for (i = 0; i < n; i++)\n        s += ___;\n    return s;\n}",opts:["*(a + i)","a + i","*a","*(a + n)"],ans:0,exp:"第 i 个元素是 *(a + i)（等价于 a[i]）；a + i 是地址，不能直接加到 s 上。"},
+{id:64,cat:"程序填空",q:"补全字符串复制的函数（指针版），横线处应填（  ）。",code:"void copy(char *d, char *s)\n{\n    while ((*d++ = *s++) != ___)\n        ;\n}",opts:["'\\0'","'0'","' '","'\\n'"],ans:0,exp:"把 s 的字符逐个复制到 d，直到遇到字符串结束符 '\\0'；'0' 是数字字符 48，不是结束符。"}
+];
+
+
+(function () {
+  'use strict';
+  var KEY = 'cquiz.v1';
+  var byId = {};
+  for (var i = 0; i < QUESTIONS.length; i++) byId[QUESTIONS[i].id] = QUESTIONS[i];
+
+  var store = { stats: { answered: 0, correct: 0 }, wrong: [], daily: { date: '', done: false, right: 0, total: 0 } };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p.stats) store.stats = p.stats;
+      if (p.wrong) store.wrong = p.wrong;
+      if (p.daily) store.daily = p.daily;
+    }
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function seedFrom(str) {
+    var h = 2166136261;
+    for (var k = 0; k < str.length; k++) { h ^= str.charCodeAt(k); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    return function () { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  }
+  function shuffle(arr, rand) {
+    var a = arr.slice();
+    for (var k = a.length - 1; k > 0; k--) {
+      var j = Math.floor(rand() * (k + 1));
+      var t = a[k]; a[k] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>]/g, function (c) { return c === '&' ? '&amp;' : (c === '<' ? '&lt;' : '&gt;'); });
+  }
+
+  function show(id) {
+    var ss = document.querySelectorAll('.screen');
+    for (var k = 0; k < ss.length; k++) ss[k].classList.remove('active');
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  var CATS = ['语法', '选择循环', '数组', '函数', '指针', '字符串', '结构体', '文件', '程序填空'];
+
+  function catQuestions(cat) {
+    var r = [];
+    for (var k = 0; k < QUESTIONS.length; k++) if (QUESTIONS[k].cat === cat) r.push(QUESTIONS[k]);
+    return r;
+  }
+
+  function dailyQuestions() {
+    var r = rng(seedFrom('daily-' + today()));
+    return shuffle(QUESTIONS, r).slice(0, 10);
+  }
+
+  function prep(q, rand) {
+    var order = [0, 1, 2, 3];
+    for (var i = 3; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var t = order[i]; order[i] = order[j]; order[j] = t;
+    }
+    var opts = [];
+    for (var k = 0; k < 4; k++) opts.push(q.opts[order[k]]);
+    return { q: q, opts: opts, correct: order.indexOf(q.ans) };
+  }
+
+  var session = null;
+
+  function startQuiz(questions, mode, modeText) {
+    if (!questions.length) { alert('没有题目'); return; }
+    var rand = rng(seedFrom(String(Date.now()) + Math.random()));
+    var items = [];
+    for (var k = 0; k < questions.length; k++) items.push(prep(questions[k], rand));
+    session = { items: items, idx: 0, right: 0, wrongIds: [], mode: mode, modeText: modeText, source: questions };
+    show('s-quiz');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    var it = session.items[session.idx];
+    var q = it.q;
+    document.getElementById('qidx').textContent = (session.idx + 1) + ' / ' + session.items.length;
+    document.getElementById('qcat').textContent = q.cat;
+    document.getElementById('qtext').textContent = q.q;
+    var code = document.getElementById('qcode');
+    if (q.code) { code.textContent = q.code; code.style.display = 'block'; }
+    else { code.style.display = 'none'; }
+    var box = document.getElementById('opts');
+    box.innerHTML = '';
+    it.opts.forEach(function (txt, k) {
+      var b = document.createElement('button');
+      b.className = 'opt';
+      b.textContent = 'ABCD'[k] + '. ' + txt;
+      b.addEventListener('click', function () { choose(k); });
+      box.appendChild(b);
+    });
+    document.getElementById('fb').innerHTML = '';
+    document.getElementById('btnNext').style.display = 'none';
+    session.answered = false;
+  }
+
+  function choose(k) {
+    if (session.answered) return;
+    session.answered = true;
+    var it = session.items[session.idx];
+    var q = it.q;
+    var btns = document.querySelectorAll('#opts .opt');
+    for (var b = 0; b < btns.length; b++) {
+      btns[b].disabled = true;
+      if (b === it.correct) btns[b].classList.add('right');
+      if (b === k && k !== it.correct) btns[b].classList.add('bad');
+    }
+    var ok = (k === it.correct);
+    store.stats.answered++;
+    if (ok) store.stats.correct++;
+    else {
+      session.wrongIds.push(q.id);
+      if (store.wrong.indexOf(q.id) < 0) store.wrong.push(q.id);
+    }
+    save();
+    var fb = document.getElementById('fb');
+    fb.innerHTML = (ok ? '<div class="okmsg">✓ 答对了</div>'
+                       : '<div class="badmsg">✗ 答错了，正确答案是 ' + 'ABCD'[it.correct] + '</div>')
+                 + '<div class="exp">' + esc(q.exp) + '</div>';
+    var nb = document.getElementById('btnNext');
+    nb.textContent = (session.idx === session.items.length - 1) ? '查看结果' : '下一题';
+    nb.style.display = 'block';
+    updateHeader();
+    save();
+  }
+
+  function finish() {
+    if (session.mode === 'daily') {
+      store.daily = { date: today(), done: true, right: session.right, total: session.items.length };
+      save();
+    }
+    document.getElementById('resTitle').textContent = session.modeText + ' · 完成';
+    document.getElementById('resScore').textContent = session.right + ' / ' + session.items.length;
+    document.getElementById('resHint').textContent = '正确率 ' + Math.round(session.right / session.items.length * 100) + '%';
+    var box = document.getElementById('resWrong');
+    box.innerHTML = '';
+    for (var i = 0; i < session.items.length; i++) {
+      var it = session.items[i];
+      if (it.correct === -1) continue;
+      if (session.wrongIds.indexOf(it.q.id) < 0) continue;
+      var d = document.createElement('div');
+      d.className = 'card';
+      d.innerHTML = '<div class="wt">' + esc(it.q.q) + '</div>'
+        + (it.q.code ? '<pre class="qcode">' + esc(it.q.code) + '</pre>' : '')
+        + '<div class="wa">正确答案：' + 'ABCD'[it.correct] + '. ' + esc(it.opts[it.correct]) + '</div>'
+        + '<div class="we">' + esc(it.q.exp) + '</div>';
+      box.appendChild(d);
+    }
+    show('s-result');
+  }
+
+  function updateHeader() {
+    var s = store.stats;
+    document.getElementById('headerStat').textContent = s.answered
+      ? ('已做 ' + s.answered + ' · 正确率 ' + Math.round(s.correct / s.answered * 100) + '%')
+      : '';
+  }
+
+  function renderHome() {
+    var s = store.stats;
+    document.getElementById('accBadge').textContent = s.answered
+      ? Math.round(s.correct / s.answered * 100) + '%'
+      : '--';
+    document.getElementById('statsBox').textContent = s.answered
+      ? ('累计 ' + s.answered + ' 题，答对 ' + s.correct + ' 题')
+      : '还没有记录，先做一组吧';
+    updateHeader();
+
+    var dailyDone = store.daily.date === today() && store.daily.done;
+    document.getElementById('dailySub').textContent = dailyDone
+      ? ('今日已练：答对 ' + store.daily.right + ' / ' + store.daily.total + '（可重做）')
+      : '每天 10 道题，按日期抽题';
+    document.getElementById('btnDaily').textContent = dailyDone ? '重做今日练习' : '开始今日练习';
+
+    document.getElementById('wrongBadge').textContent = String(store.wrong.length);
+
+    var chips = document.getElementById('chips');
+    chips.innerHTML = '';
+    for (var i = 0; i < CATS.length; i++) {
+      (function (cat) {
+        var b = document.createElement('button');
+        b.className = 'chip';
+        b.innerHTML = esc(cat) + '<small>' + catQuestions(cat).length + '</small>';
+        b.addEventListener('click', function () {
+          var rand = rng(seedFrom(String(Date.now()) + Math.random()));
+          startQuiz(shuffle(catQuestions(cat), rand), 'cat', cat);
+        });
+        chips.appendChild(b);
+      })(CATS[i]);
+    }
+  }
+
+  function renderWrong() {
+    var box = document.getElementById('wrongList');
+    box.innerHTML = '';
+    if (!store.wrong.length) {
+      box.innerHTML = '<div class="sub" style="padding:8px 0">还没有错题，继续加油！</div>';
+      return;
+    }
+    for (var i = 0; i < store.wrong.length; i++) {
+      (function (id) {
+        var q = byId[id];
+        if (!q) return;
+        var d = document.createElement('div');
+        d.className = 'wk';
+        d.innerHTML = '<div class="wt">' + esc(q.q) + '</div>'
+          + (q.code ? '<pre class="qcode">' + esc(q.code) + '</pre>' : '')
+          + '<div class="wa">正确答案：' + 'ABCD'[q.ans] + '. ' + esc(q.opts[q.ans]) + '</div>'
+          + '<div class="we">' + esc(q.exp) + '</div>';
+        var btn = document.createElement('button');
+        btn.className = 'mini';
+        btn.style.marginTop = '8px';
+        btn.textContent = '移出错题本';
+        btn.addEventListener('click', function () {
+          var pos = store.wrong.indexOf(id);
+          if (pos >= 0) store.wrong.splice(pos, 1);
+          save();
+          renderWrong();
+          renderHome();
+        });
+        d.appendChild(btn);
+        box.appendChild(d);
+      })(store.wrong[i]);
+    }
+  }
+
+  document.getElementById('btnDaily').addEventListener('click', function () {
+    startQuiz(dailyQuestions(), 'daily', '每日一练');
+  });
+  document.getElementById('btnRandom').addEventListener('click', function () {
+    var rand = rng(seedFrom(String(Date.now()) + Math.random()));
+    startQuiz(shuffle(QUESTIONS, rand).slice(0, 20), 'random', '随机练习');
+  });
+  document.getElementById('btnWrong').addEventListener('click', function () {
+    show('s-wrong');
+    renderWrong();
+  });
+  document.getElementById('btnHome2').addEventListener('click', function () {
+    show('s-home');
+    renderHome();
+  });
+  document.getElementById('btnHome').addEventListener('click', function () {
+    show('s-home');
+    renderHome();
+  });
+  document.getElementById('btnAgain').addEventListener('click', function () {
+    if (!session) return;
+    startQuiz(session.source, session.mode, session.modeText);
+  });
+  document.getElementById('btnNext').addEventListener('click', function () {
+    if (!session) return;
+    if (session.idx === session.items.length - 1) finish();
+    else { session.idx++; renderQuestion(); }
+  });
+  document.getElementById('btnPracticeWrong').addEventListener('click', function () {
+    var qs = [];
+    for (var i = 0; i < store.wrong.length; i++) { var q = byId[store.wrong[i]]; if (q) qs.push(q); }
+    if (!qs.length) { alert('错题本是空的'); return; }
+    startQuiz(qs, 'wrong', '错题重做');
+  });
+  document.getElementById('btnClearWrong').addEventListener('click', function () {
+    if (!store.wrong.length) return;
+    if (confirm('确定清空错题本？')) {
+      store.wrong = [];
+      save();
+      renderWrong();
+      renderHome();
+    }
+  });
+  document.getElementById('btnReset').addEventListener('click', function () {
+    if (!confirm('确定清空所有记录（成绩 + 错题 + 每日记录）？')) return;
+    store = { stats: { answered: 0, correct: 0 }, wrong: [], daily: { date: '', done: false, right: 0, total: 0 } };
+    save();
+    renderHome();
+  });
+
+  renderHome();
+})();
+</script>
+</body>
+</html>

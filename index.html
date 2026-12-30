@@ -47,6 +47,10 @@
     background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px 12px;
   }
   .streak b{color:var(--warn); font-size:15px;}
+  .quizlink{
+    font-size:13px; color:var(--accent); text-decoration:none;
+    border:1px solid var(--accent); border-radius:999px; padding:4px 11px; white-space:nowrap;
+  }
 
   /* 卡片 */
   .card{
@@ -202,7 +206,10 @@
 <header>
   <div class="wrap bar">
     <div class="brand">C 语言打卡 <small>零基础 7 天</small></div>
-    <div class="streak">🔥 <b id="streakNum">0</b> 天</div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <a class="quizlink" href="quiz.html">📝 刷题</a>
+      <div class="streak">🔥 <b id="streakNum">0</b> 天</div>
+    </div>
   </div>
 </header>
 
