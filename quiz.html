@@ -367,7 +367,7 @@ const QUESTIONS = [
     }
     var ok = (k === it.correct);
     store.stats.answered++;
-    if (ok) store.stats.correct++;
+    if (ok) { store.stats.correct++; session.right++; }
     else {
       session.wrongIds.push(q.id);
       if (store.wrong.indexOf(q.id) < 0) store.wrong.push(q.id);
@@ -451,6 +451,7 @@ const QUESTIONS = [
   }
 
   function renderWrong() {
+    document.getElementById('wrongBadge').textContent = String(store.wrong.length);
     var box = document.getElementById('wrongList');
     box.innerHTML = '';
     if (!store.wrong.length) {
